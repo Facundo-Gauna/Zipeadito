@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 
 import sys
 
-from zipeadito import borrar, plataforma
+from zipeadito import borrar, idiomas, plataforma
 from zipeadito.config import registrar
 from zipeadito.util import Preguntas, correr_mostrando, es_terminal, gris, hay, humano, negrita, rojo, tamano_carpeta, verde
 
@@ -211,9 +211,10 @@ def revisar(preg: Preguntas, solo_medir: bool = False) -> int:
     total = sum(t for _, t, _ in items)
     print(negrita(f"Cachés encontradas: {humano(total)}" + (" (más lo que informa Docker)" if any(t for _, _, t in items) else "")))
     for c, tam, texto in items:
-        print(f"  {humano(tam) if tam else '':>9}  {c.nombre}" + (gris("  (pide tu contraseña)") if c.admin else ""))
+        print(f"  {humano(tam) if tam else '':>9}  {idiomas.traducir(c.nombre)}"
+              + (gris(idiomas.traducir("  (pide tu contraseña)")) if c.admin else ""))
         if c.nota:
-            print(gris(f"             {c.nota}"))
+            print(gris(f"             {idiomas.traducir(c.nota)}"))
         if texto:
             print(gris("             " + texto.replace("\n", "\n             ")))
     if preg.simular or solo_medir:

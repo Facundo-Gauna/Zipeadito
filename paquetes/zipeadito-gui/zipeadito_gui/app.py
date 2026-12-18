@@ -23,7 +23,7 @@ except ImportError:  # pragma: no cover
     tk = None
 
 from zipeadito import (__version__, archivado, archivados, borrar, caches, config, dependencias, gitinfo, ia,
-                       limpieza, organizar, plataforma, util)
+                       idiomas, limpieza, organizar, plataforma, util)
 from zipeadito import vigilar as aviso
 from zipeadito.escaneo import Escaner
 from zipeadito.util import edad_texto, hace, humano, sin_colores
@@ -34,7 +34,9 @@ if tk is not None:
 
 MODELOS = {"anthropic": ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"],
            "ollama": ["llama3.2", "qwen2.5", "mistral", "gemma3"], "comando": [""], "ninguno": [""]}
-EDADES = {"1 mes": "1m", "3 meses": "3m", "6 meses": "6m", "1 año": "1a", "2 años": "2a"}
+EDADES_BASE = {"1 mes": "1m", "3 meses": "3m", "6 meses": "6m", "1 año": "1a", "2 años": "2a"}
+EDADES = dict(EDADES_BASE)
+IDIOMAS = {"auto": "Automático (el del sistema)", "es": "Español", "en": "English"}
 PASOS = [("Analizar", "lupa", "Mirá cuánto podés recuperar"), ("Liberar", "escoba", "Borrá lo que se recrea"),
          ("Comprimir", "caja", "Guardá lo que no usás"), ("Ordenar", "carpetas", "Agrupá tus carpetas")]
 HERRAMIENTAS = ["Google Drive", "IA", "Aviso de disco", "Programas", "Ajustes"]
@@ -43,14 +45,14 @@ HERRAMIENTAS = ["Google Drive", "IA", "Aviso de disco", "Programas", "Ajustes"]
 # --- puente entre el hilo de trabajo y la ventana ----------------------------------------------
 
 class _Salida(io.TextIOBase):
-    """Recibe los print() del trabajo y los manda a la ventana."""
+    """Recibe los print() del trabajo (ya traducidos) y los manda a la ventana."""
 
     def __init__(self, cola: queue.Queue):
         self.cola = cola
 
     def write(self, texto: str) -> int:
         if texto:
-            self.cola.put(("log", sin_colores(texto)))
+            self.cola.put(("log_listo", sin_colores(texto)))
         return len(texto)
 
     def flush(self) -> None:
@@ -114,6 +116,12 @@ class App:
         self.cola: queue.Queue = queue.Queue()
         self.hilo: threading.Thread | None = None
         self.cfg = config.cargar()
+        idiomas.activar(idiomas.detectar(self.cfg.get("idioma")))
+        if idiomas.ACTUAL != "es":
+            from zipeadito_gui import traduccion
+            traduccion.instalar()
+        EDADES.clear()
+        EDADES.update({idiomas.traducir(k): v for k, v in EDADES_BASE.items()})
         self.inv = None
         self.limite = 0.0
         self.estado_git: dict[str, str] = {}
@@ -245,7 +253,7 @@ class App:
         txt = tk.Frame(f, bg=F["cara"])
         txt.pack(side="left", fill="x", padx=(0 if icono else 10, 8), pady=(4 if icono else 3))
         partes.append(txt)
-        t1 = tk.Label(txt, text=(f"{numero}. " if numero else "") + nombre, anchor="w", bg=F["cara"], fg=F["texto"],
+        t1 = tk.Label(txt, text=(f"{numero}. " if numero else "") + idiomas.traducir(nombre), anchor="w", bg=F["cara"], fg=F["texto"],
                       font=self.L.fuerte if numero else self.L.cuerpo)
         t1.pack(anchor="w")
         partes.append(t1)
@@ -366,7 +374,9 @@ class App:
         etiqueta.configure(wraplength=700)
         return etiqueta
 
-    def escribir(self, texto: str, tag: str | None = None) -> None:
+    def escribir(self, texto: str, tag: str | None = None, traducir: bool = True) -> None:
+        if traducir:
+            texto = idiomas.traducir(texto)
         self.log.insert("end", texto, (tag,) if tag else ())
         self.log.see("end")
 
@@ -392,6 +402,8 @@ class App:
                 tipo, dato = self.cola.get_nowait()
                 if tipo == "log":
                     self.escribir(dato)
+                elif tipo == "log_listo":
+                    self.escribir(dato, traducir=False)
                 elif tipo == "progreso":
                     self.progreso_txt.config(text=dato)
                 elif tipo == "llamar":
@@ -412,6 +424,7 @@ class App:
         self.cancelar_btn.state(["!disabled"])
         self.pausa_btn.state(["!disabled"])
         self.pausa_btn.config(text="Pausar")
+        titulo = idiomas.traducir(titulo)
         self.titulo_trabajo = f"{titulo[:1].upper()}{titulo[1:]}…"
         self.trabajando.config(text=self.titulo_trabajo)
         self.progreso_txt.config(text="")
@@ -420,7 +433,10 @@ class App:
 
         def trabajo():
             viejo_out, viejo_err = sys.stdout, sys.stderr
-            sys.stdout = sys.stderr = _Salida(self.cola)
+            salida = _Salida(self.cola)
+            if idiomas.ACTUAL != "es":  # en español no hace falta juntar los renglones
+                salida = idiomas.Traductor(salida)
+            sys.stdout = sys.stderr = salida
             resultado = None
             try:
                 resultado = funcion()
@@ -431,7 +447,10 @@ class App:
                 if os.environ.get("ZIPEADITO_DEBUG"):
                     traceback.print_exc()
             finally:
-                sys.stdout, sys.stderr = viejo_out, viejo_err
+                try:
+                    salida.flush()
+                finally:
+                    sys.stdout, sys.stderr = viejo_out, viejo_err
                 self.cola.put(("llamar", lambda: self._terminado(al_terminar, resultado)))
         self.hilo = threading.Thread(target=trabajo, daemon=True)
         self.hilo.start()
@@ -542,7 +561,8 @@ class App:
         self.raiz.wait_window(v)
 
     def dialogo_opcion(self, texto: str, opciones: dict[str, str], defecto: str) -> str:
-        peligro = any(p in texto.lower() for p in ("borr", "seguro", "no se puede", "para siempre"))
+        peligro = any(p in texto.lower() for p in ("borr", "seguro", "no se puede", "para siempre",
+                                                    "delet", "sure", "can't be undone", "forever"))
         v, marco = self._dialogo("Zipeadito", "cuidado" if peligro else "pregunta")
         elegido = tk.StringVar(value=defecto)
         ttk.Label(marco, text=texto, wraplength=520, justify="left",
@@ -589,7 +609,7 @@ class App:
         ttk.Label(marco, text=pregunta, style="Sub.TLabel").grid(row=0, column=1, sticky="w")
         caja = tk.Text(marco, width=90, height=min(22, max(6, texto.count("\n") + 2)), font=self.L.consola,
                        bg=F["campo"], fg=F["texto"], bd=1, relief="sunken", wrap="word", padx=8, pady=6)
-        caja.insert("1.0", texto)
+        caja.insert("1.0", idiomas.traducir(texto))
         caja.config(state="disabled")
         caja.grid(row=1, column=0, columnspan=2, sticky="nsew", pady=(10, 0))
         r = tk.BooleanVar(value=False)
@@ -628,7 +648,7 @@ class App:
         etiquetas = list(EDADES)
         actual = next((k for k, v in EDADES.items() if v == self.cfg["sin_uso"]), None)
         if actual is None:
-            actual = edad_texto(self.cfg["sin_uso"])
+            actual = idiomas.traducir(edad_texto(self.cfg["sin_uso"]))
             EDADES[actual] = self.cfg["sin_uso"]
             etiquetas.append(actual)
         self.sin_uso = ttk.Combobox(arriba, values=etiquetas, width=9, state="readonly")
@@ -1770,6 +1790,13 @@ class App:
         self.aj_ocultas = tk.BooleanVar(value=self.cfg["incluir_ocultas"])
         ttk.Checkbutton(g, text="Revisar también carpetas ocultas fuera de proyectos",
                         variable=self.aj_ocultas).grid(row=2, column=0, columnspan=2, sticky="w", pady=(6, 0))
+        ttk.Label(g, text="Idioma / Language").grid(row=3, column=0, sticky="w", pady=(8, 0))
+        self._idiomas_vista = {idiomas.traducir(v) if k == "auto" else v: k for k, v in IDIOMAS.items()}
+        self.aj_idioma = ttk.Combobox(g, values=list(self._idiomas_vista), state="readonly", width=28)
+        elegido = self.cfg.get("idioma", "auto")
+        self.aj_idioma.set(next((v for v, k in self._idiomas_vista.items() if k == elegido),
+                                next(iter(self._idiomas_vista))))
+        self.aj_idioma.grid(row=3, column=1, sticky="w", padx=8, pady=(8, 0))
         self._seccion(f, "Carpetas que nunca se tocan (una por línea)")
         self.aj_excluir = tk.Text(f, height=6, width=80, font=self.L.consola, bg=F["campo"], fg=F["texto"],
                                   bd=1, relief="sunken", padx=6, pady=4)
@@ -1793,13 +1820,20 @@ class App:
         self.cfg["grande"] = self.aj["grande"].get().strip()
         self.cfg["incluir_ocultas"] = bool(self.aj_ocultas.get())
         self.cfg["excluir"] = [x.strip() for x in self.aj_excluir.get("1.0", "end").splitlines() if x.strip()]
+        idioma_antes = idiomas.ACTUAL
+        self.cfg["idioma"] = self._idiomas_vista.get(self.aj_idioma.get(), "auto")
         etiqueta = next((k for k, v in EDADES.items() if v == self.cfg["sin_uso"]), None)
         if etiqueta is None:
-            etiqueta = edad_texto(self.cfg["sin_uso"])
+            etiqueta = idiomas.traducir(edad_texto(self.cfg["sin_uso"]))
             EDADES[etiqueta] = self.cfg["sin_uso"]
             self.sin_uso["values"] = list(EDADES)
         self.sin_uso.set(etiqueta)
         self._guardar_cfg()
+        nuevo = idiomas.detectar(self.cfg["idioma"])
+        if nuevo != idioma_antes:
+            idiomas.activar(nuevo)
+            self.avisar(idiomas.traducir("Listo. Los mensajes nuevos ya salen en este idioma; la ventana entera "
+                                         "cambia la próxima vez que abras Zipeadito."))
 
     def _guardar_cfg(self, avisar: bool = True) -> None:
         try:

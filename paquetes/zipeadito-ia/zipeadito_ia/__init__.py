@@ -17,7 +17,7 @@ import urllib.request
 from zipeadito.ia import MODELOS_DEFECTO
 from zipeadito_ia import claves  # noqa: E402  (re-exportado: zipeadito.ia.claves())
 
-__version__ = "0.6.0"
+__version__ = "0.7.0"
 PROVEEDORES = ("anthropic", "ollama", "comando")
 
 INSTRUCCIONES = """Sos un asistente que ayuda a ordenar el disco de un estudiante/programador.
@@ -30,6 +30,17 @@ Para cada elemento devolvé una recomendación. Respondé SOLO con JSON válido,
   "motivo": "una frase", "carpeta_sugerida": "ruta relativa donde quedaría mejor ordenado, o vacío"}],
  "grupos": [{"nombre": "...", "rutas": ["..."], "motivo": "por qué van juntos (nombres o contenido parecido, posibles duplicados)"}]}
 Escribí en español. No inventes datos que no estén en la entrada."""
+
+
+def instrucciones() -> str:
+    """Las instrucciones, pidiendo las descripciones y motivos en el idioma de la interfaz."""
+    from zipeadito import idiomas
+    if idiomas.ACTUAL == "en":
+        return INSTRUCCIONES.replace(
+            "Escribí en español.",
+            "Escribí descripcion, motivo y nombre en inglés (Write them in English); las claves del JSON y los "
+            "valores de categoria y accion quedan exactamente como están.")
+    return INSTRUCCIONES
 
 
 
@@ -58,7 +69,7 @@ def _anthropic(datos: list[dict], modelo: str) -> dict:
         output_config={"effort": "low"},
         betas=["server-side-fallback-2026-07-01"],
         fallbacks="default",
-        system=INSTRUCCIONES,
+        system=instrucciones(),
         messages=[{"role": "user", "content": json.dumps(datos, ensure_ascii=False)}],
     )
     if resp.stop_reason == "refusal":
@@ -69,7 +80,7 @@ def _anthropic(datos: list[dict], modelo: str) -> dict:
 
 def _ollama(datos: list[dict], modelo: str, url: str) -> dict:
     cuerpo = json.dumps({"model": modelo, "stream": False, "format": "json", "messages": [
-        {"role": "system", "content": INSTRUCCIONES},
+        {"role": "system", "content": instrucciones()},
         {"role": "user", "content": json.dumps(datos, ensure_ascii=False)}]}).encode()
     req = urllib.request.Request(url.rstrip("/") + "/api/chat", data=cuerpo,
                                  headers={"Content-Type": "application/json"})
@@ -79,7 +90,7 @@ def _ollama(datos: list[dict], modelo: str, url: str) -> dict:
 
 def _comando(datos: list[dict], comando: str) -> dict:
     r = subprocess.run(comando, shell=True, input=json.dumps(
-        {"instrucciones": INSTRUCCIONES, "items": datos}, ensure_ascii=False),
+        {"instrucciones": instrucciones(), "items": datos}, ensure_ascii=False),
         capture_output=True, text=True, timeout=900)
     if r.returncode != 0:
         raise RuntimeError(f"el comando falló: {r.stderr.strip()[-300:]}")

@@ -32,8 +32,8 @@ con ese mismo push.
 
 ## Armar las apps para un release
 
-- **Con una etiqueta:** creá el release `v0.6.0` en GitHub (o subí la etiqueta con
-  `git tag v0.6.0 && git push origin v0.6.0`). El flujo arma las apps y las sube a ese release.
+- **Con una etiqueta:** creá el release `v0.7.0` en GitHub (o subí la etiqueta con
+  `git tag v0.7.0 && git push origin v0.7.0`). El flujo arma las apps y las sube a ese release.
   Si el release todavía no existe, lo crea como borrador para que lo revises y publiques.
 - **A mano:** Actions → **Apps sin Python** → **Run workflow**. Las apps quedan para bajar
   en la página de esa corrida, en «Artifacts».

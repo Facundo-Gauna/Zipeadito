@@ -7,7 +7,13 @@ Todos los cambios de Zipeadito, del más nuevo al más viejo. El formato sigue
 
 ## [Sin publicar]
 
+## [0.7.0] - 2026-12-18
+
 ### Agregado
+- **Interfaz en inglés**: la ventana y la terminal salen en inglés si el sistema no está en
+  español. Se elige en **Ajustes → Idioma / Language**, con `idioma` en la configuración, con
+  `--idioma` o con `ZIPEADITO_IDIOMA`. Los nombres de los comandos siguen en español.
+  `herramientas/textos.py` avisa si queda un texto sin traducir.
 - **Comprimir al pasar el tope de disco**: la ventana te ofrece ver qué proyectos sin uso podés
   comprimir y `zipeadito vigilar --comprimir` hace lo mismo en la terminal. Siempre pregunta antes
   y por cada proyecto; la revisión automática nunca comprime.
@@ -64,6 +70,7 @@ Primera versión en GitHub con el nombre Zipeadito (antes se llamaba «compresor
 - **Detener** corta de verdad tar, zstd, 7z y rclone.
 - Las fechas se leen bien («hace 1 año», «hace 1,5 años»).
 
-[Sin publicar]: https://github.com/Facundo-Gauna/Zipeadito/compare/v0.6.0...HEAD
+[Sin publicar]: https://github.com/Facundo-Gauna/Zipeadito/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/Facundo-Gauna/Zipeadito/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/Facundo-Gauna/Zipeadito/releases/tag/v0.6.0
 [0.5.0]: https://github.com/Facundo-Gauna/Zipeadito/commit/ea0fb88

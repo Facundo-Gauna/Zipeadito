@@ -7,7 +7,7 @@ import os
 import sys
 import time
 
-from zipeadito import (__version__, archivado, archivados, caches, config, duplicados, gitinfo, ia,
+from zipeadito import (__version__, archivado, archivados, caches, config, duplicados, gitinfo, ia, idiomas,
                        limpieza, medios, organizar, vigilar)
 from zipeadito import borrar as borrado
 from zipeadito.escaneo import Escaner, Inventario, Proyecto
@@ -93,10 +93,12 @@ def cmd_escanear(args, cfg) -> int:
     print(negrita(f"\nProyectos: {len(inv.proyectos)} ({len(inactivos)} sin cambios hace más de "
                   f"{edad_texto(args.sin_uso or cfg['sin_uso'])})"))
     for p in inv.proyectos[: args.top]:
-        marca = amarillo("inactivo") if p.ultimo_uso <= limite else verde("activo  ")
-        deps = f", dependencias {humano(p.bytes_dependencias)}" if p.dependencias else ""
+        estado = idiomas.traducir("inactivo") if p.ultimo_uso <= limite else idiomas.traducir("activo")
+        ancho = max(len(idiomas.traducir("inactivo")), len(idiomas.traducir("activo")))
+        marca = amarillo(estado.ljust(ancho)) if p.ultimo_uso <= limite else verde(estado.ljust(ancho))
+        deps = idiomas.traducir(f", dependencias {humano(p.bytes_dependencias)}") if p.dependencias else ""
         print(f"  {marca} {humano(p.total.bytes):>9}  {_rel(p.ruta, inv.raiz)}  "
-              + gris(f"[{', '.join(p.tipos)}] último cambio {hace(p.ultimo_uso)}{deps}"))
+              + gris(idiomas.traducir(f"[{', '.join(p.tipos)}] último cambio {hace(p.ultimo_uso)}") + deps))
         if p.ultimo_uso <= limite and "git" in p.tipos:
             e = gitinfo.revisar(p.ruta)
             if e is not None and not e.limpio:
@@ -529,9 +531,9 @@ def _consultar_ia(args, cfg) -> dict | None:
     que = "nombres de carpetas, tipos, tamaños, fechas y extensiones"
     if icfg["enviar_contenido"]:
         que += ", y el comienzo de cada README"
-    destino = {"anthropic": "la API de Anthropic", "ollama": "tu Ollama local",
-               "comando": f"al comando '{icfg['comando']}'"}.get(icfg["proveedor"], icfg["proveedor"])
-    print(f"Voy a mandar {que} de {len(datos)} proyectos {"" if destino.startswith("al ") else "a "}{destino}.")
+    destino = {"anthropic": "a la API de Anthropic", "ollama": "a tu Ollama local",
+               "comando": f"al comando '{icfg['comando']}'"}.get(icfg["proveedor"], f"a {icfg['proveedor']}")
+    print(f"Voy a mandar {que} ({len(datos)} proyectos) {destino}.")
     if args.mostrar:
         print(json.dumps(datos, ensure_ascii=False, indent=2))
     if not Preguntas().si_no("¿Sigo?"):
@@ -644,7 +646,7 @@ def _listar_dependencias() -> list:
         print(negrita(f"\n{titulo}"))
         for r in (x for x in reqs if x.grupo == grupo):
             marca = verde("  ✓") if r.instalado else amarillo("  ✗")
-            print(f"{marca} {r.nombre:<16} {gris(r.para)}")
+            print(f"{marca} {idiomas.traducir(r.nombre):<16} {gris(idiomas.traducir(r.para))}")
     return [r for r in reqs if not r.instalado]
 
 
@@ -693,6 +695,8 @@ def construir_parser() -> argparse.ArgumentParser:
         "comprime cada proyecto por separado y lo sube a Drive. Nada se borra sin preguntar."))
     p.add_argument("--version", action="version", version=f"zipeadito {__version__}")
     p.add_argument("--config", help="archivo de configuración alternativo")
+    p.add_argument("--idioma", choices=sorted(idiomas.IDIOMAS),
+                   help="idioma de los mensajes (por defecto, el de la configuración o el del sistema)")
     sub = p.add_subparsers(dest="comando", required=True)
 
     def con_ruta(nombre, ayuda):
@@ -835,9 +839,34 @@ def construir_parser() -> argparse.ArgumentParser:
     return p
 
 
+def _idioma_previo(argv: list[str]) -> tuple[str | None, str | None]:
+    """Mira --config y --idioma antes de armar el parser, así la ayuda ya sale en el idioma elegido."""
+    previo = argparse.ArgumentParser(add_help=False)
+    previo.add_argument("--config")
+    previo.add_argument("--idioma")
+    conocidos, _ = previo.parse_known_args(argv)
+    return conocidos.config, conocidos.idioma
+
+
 def main(argv: list[str] | None = None) -> int:
-    args = construir_parser().parse_args(argv)
-    cfg = config.cargar(args.config)
+    argv = sys.argv[1:] if argv is None else list(argv)
+    ruta_cfg, idioma = _idioma_previo(argv)
+    try:
+        cfg = config.cargar(ruta_cfg)
+    except (OSError, ValueError):
+        cfg = None  # el error se muestra más abajo, ya en el idioma que corresponda
+    idiomas.activar(idioma if idioma in idiomas.IDIOMAS
+                    else idiomas.detectar((cfg or {}).get("idioma")))
+    with idiomas.salida_traducida():
+        return _main(argv, cfg)
+
+
+def _main(argv: list[str], cfg: dict | None) -> int:
+    parser = construir_parser()
+    idiomas.traducir_ayuda(parser)
+    args = parser.parse_args(argv)
+    if cfg is None:
+        cfg = config.cargar(args.config)
     if hasattr(args, "ruta") and not os.path.isdir(os.path.expanduser(args.ruta)):
         print(rojo(f"No existe la carpeta {args.ruta}"))
         return 2

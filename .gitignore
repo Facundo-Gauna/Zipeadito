@@ -9,3 +9,4 @@ venv/
 *.gif
 *.zip
 !docs/demo.gif
+.coverage

@@ -8,7 +8,7 @@ dynamic = ["version"]
 description = "Conectores de IA para Zipeadito: Anthropic, Ollama o un programa propio"
 requires-python = ">=3.12"
 license = {text = "MIT"}
-dependencies = ["zipeadito>=0.6.0"]
+dependencies = ["zipeadito>=0.7.0"]
 
 [project.optional-dependencies]
 anthropic = ["anthropic"]

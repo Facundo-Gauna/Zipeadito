@@ -1,6 +1,6 @@
 """zipeadito-gui: la ventana de Zipeadito (Tkinter). Usa el núcleo «Zipeadito» para todo el trabajo."""
 
-__version__ = "0.6.0"
+__version__ = "0.7.0"
 
 
 def main() -> int:

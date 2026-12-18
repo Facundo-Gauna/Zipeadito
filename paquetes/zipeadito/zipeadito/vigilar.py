@@ -68,10 +68,10 @@ def revisar(rutas: list[str], tope: float, notificar_escritorio: bool = False,
             sobra = usado - total * tope / 100
             print(f"  Para bajar del {tope:g}% hay que liberar unos {humano(sobra)}.")
             if notificar_escritorio:
+                que = ("abrí Zipeadito: te propone qué limpiar y qué comprimir." if ofrecer_comprimir
+                       else "abrí Zipeadito para ver qué limpiar.")
                 plataforma.notificar(f"Disco al {pct:.0f}%",
-                          f"{r} pasó tu tope de {tope:g}%. Liberá unos {humano(sobra)}: "
-                          + ("abrí Zipeadito: te propone qué limpiar y qué comprimir."
-                           if ofrecer_comprimir else "abrí Zipeadito para ver qué limpiar."))
+                                     f"{r} pasó tu tope de {tope:g}%. Liberá unos {humano(sobra)}: {que}")
         else:
             print(verde(linea))
     if pasado:

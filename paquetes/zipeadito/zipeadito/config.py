@@ -19,6 +19,7 @@ DEFECTOS = {
     "nivel": "alto",            # rapido | normal | alto | maximo
     "excluir": [],              # rutas que nunca se tocan
     "incluir_ocultas": False,
+    "idioma": "auto",           # auto (el del sistema) | es | en
     "drive": {"remoto": "", "carpeta": "Zipeadito"},
     "medios": {"lado_maximo": 2560, "calidad_jpeg": 85, "crf_video": 28, "codec_video": "libx265"},
     "ia": {"proveedor": "ninguno", "modelo": "", "enviar_contenido": False,
@@ -33,6 +34,7 @@ grande = "500M"
 formato = "auto"      # auto | tar.zst | 7z | zip | tar.xz | tar
 nivel = "alto"        # rapido | normal | alto | maximo
 excluir = []          # ej: ["~/Facundo/no-tocar"]
+idioma = "auto"       # auto (el del sistema) | es | en
 
 [drive]
 remoto = ""           # nombre del remoto de rclone, ej: "gdrive"

@@ -134,6 +134,8 @@ def tar_gnu() -> str | None:
 
 def notificar(titulo: str, texto: str) -> bool:
     """Notificación de escritorio. Devuelve False si no se pudo mostrar."""
+    from zipeadito.idiomas import traducir
+    titulo, texto = traducir(titulo), traducir(texto)
     try:
         if ES_LINUX and shutil.which("notify-send"):
             return subprocess.run(["notify-send", "-a", "Zipeadito", "-i", "drive-harddisk", titulo, texto],

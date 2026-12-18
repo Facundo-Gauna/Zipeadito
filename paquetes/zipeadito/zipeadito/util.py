@@ -95,10 +95,10 @@ def hace(ts: float | None) -> str:
         return f"hace {int(d)} días"
     if d < 365:
         meses = int(d // 30)
-        return f"hace {meses} mes" + ("es" if meses != 1 else "")
+        return "hace 1 mes" if meses == 1 else f"hace {meses} meses"
     anios = round(d / 365, 1)
     if anios == int(anios):
-        return f"hace {int(anios)} año" + ("s" if anios != 1 else "")
+        return "hace 1 año" if anios == 1 else f"hace {int(anios)} años"
     return f"hace {anios:.1f} años".replace(".", ",")
 
 
@@ -305,14 +305,21 @@ class Preguntas:
         self.asumir_si = asumir_si
 
     def si_no(self, texto: str, defecto: bool = False) -> bool:
+        from . import idiomas
+        texto = idiomas.traducir(texto)
+        ingles = idiomas.ACTUAL == "en"
+        si, no = ("yes", "no") if ingles else ("sí", "no")
         if self.asumir_si:
-            print(f"{texto} [s] (automático)")
+            print(f"{texto} [{si[0]}] ({idiomas.traducir('automático')})")
             return True
         if INTERFAZ is not None:
             r = bool(INTERFAZ.si_no(sin_colores(texto).strip(), defecto))
-            print(f"{texto} → {'sí' if r else 'no'}")
+            print(f"{texto} → {si if r else no}")
             return r
-        sufijo = "[S/n]" if defecto else "[s/N]"
+        if ingles:
+            sufijo = "[Y/n]" if defecto else "[y/N]"
+        else:
+            sufijo = "[S/n]" if defecto else "[s/N]"
         while True:
             try:
                 r = input(f"{texto} {sufijo} ").strip().lower()
@@ -329,6 +336,9 @@ class Preguntas:
 
     def opcion(self, texto: str, opciones: dict[str, str], defecto: str) -> str:
         """opciones: {'b': 'borrar', 'm': 'mantener'} -> devuelve la tecla."""
+        from . import idiomas
+        texto = idiomas.traducir(texto)
+        opciones = {k: idiomas.traducir(v) for k, v in opciones.items()}
         if INTERFAZ is not None:
             r = INTERFAZ.opcion(sin_colores(texto).strip(), opciones, defecto)
             r = r if r in opciones else defecto
@@ -350,6 +360,8 @@ class Preguntas:
 
     def texto(self, pregunta: str, defecto: str = "") -> str:
         """Pide un texto corto (ej: un número). Enter o cancelar = defecto."""
+        from . import idiomas
+        pregunta = idiomas.traducir(pregunta)
         if INTERFAZ is not None:
             r = INTERFAZ.texto(sin_colores(pregunta).strip(), defecto)
             return defecto if r is None else str(r).strip()

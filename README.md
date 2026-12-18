@@ -13,7 +13,7 @@ y lo sube a Google Drive. Todo con una ventana retro que te pregunta antes de to
 ![Linux](https://img.shields.io/badge/Linux-listo-1E7B34)
 ![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-2B4C9B)
 ![macOS](https://img.shields.io/badge/macOS-soportado-555555)
-![Versión](https://img.shields.io/badge/versi%C3%B3n-0.6.0-A35F00)
+![Versión](https://img.shields.io/badge/versi%C3%B3n-0.7.0-A35F00)
 ![Licencia MIT](https://img.shields.io/badge/licencia-MIT-1E7B34)
 
 ![Zipeadito en acción](docs/demo.gif)
@@ -114,7 +114,8 @@ zipeadito comprimir ~/Proyectos --borrar-original --subir
 zipeadito restaurar TP1                # volver a tenerlo donde estaba
 ```
 
-La ventana y la terminal hacen lo mismo y preguntan lo mismo.
+La ventana y la terminal hacen lo mismo y preguntan lo mismo. Hablan español o inglés según el
+idioma de tu sistema; se cambia en **Ajustes** o con `zipeadito --idioma es`.
 
 ## Capturas
 
@@ -136,7 +137,7 @@ inactivo, cómo elige el formato, qué garantiza antes de borrar, Drive, la IA y
 
 ## Estado
 
-Versión 0.6.0. Las pruebas automáticas pasan en Linux con Python 3.12, 3.13 y 3.14, incluida la
+Versión 0.7.0. Las pruebas automáticas pasan en Linux con Python 3.12, 3.13 y 3.14, incluida la
 interfaz gráfica, y la app sin Python para Linux se armó y se probó. El repo trae listas las
 pruebas automáticas para Windows y macOS y el armado de sus apps con GitHub Actions
 ([cómo activarlo](ci/LEEME.md)); hasta que corran ahí, las partes propias de esos sistemas

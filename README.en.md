@@ -13,7 +13,7 @@ and uploads it to Google Drive. All from a retro window that asks before touchin
 ![Linux](https://img.shields.io/badge/Linux-ready-1E7B34)
 ![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-2B4C9B)
 ![macOS](https://img.shields.io/badge/macOS-supported-555555)
-![Version](https://img.shields.io/badge/version-0.6.0-A35F00)
+![Version](https://img.shields.io/badge/version-0.7.0-A35F00)
 ![MIT license](https://img.shields.io/badge/license-MIT-1E7B34)
 
 ![Zipeadito in action](docs/demo.gif)
@@ -118,8 +118,9 @@ zipeadito comprimir ~/Projects --borrar-original --subir
 zipeadito restaurar TP1                # bring it back where it was
 ```
 
-The window and the terminal do the same things and ask the same questions. Command names are
-Spanish: `escanear` (scan), `limpiar` (clean), `comprimir` (compress), `subir` (upload),
+The window and the terminal do the same things and ask the same questions, in English or Spanish
+depending on your system's language (change it in **Settings** or with `zipeadito --idioma en`).
+Command names stay Spanish in both languages: `escanear` (scan), `limpiar` (clean), `comprimir` (compress), `subir` (upload),
 `restaurar` (restore), `organizar` (organize), `deshacer` (undo), `duplicados`, `caches`,
 `vigilar` (watch the disk), `todo` (everything). `zipeadito --help` lists them all.
 
@@ -144,7 +145,7 @@ settings file.
 
 ## Status
 
-Version 0.6.0. The automated tests pass on Linux with Python 3.12, 3.13 and 3.14, including the
+Version 0.7.0. The automated tests pass on Linux with Python 3.12, 3.13 and 3.14, including the
 graphical interface, and the Linux app without Python was built and tested. The repository ships
 ready-to-use GitHub Actions workflows that run the tests on Windows and macOS and build their
 apps ([how to turn them on](ci/LEEME.md)). Until they run there, the system-specific parts on

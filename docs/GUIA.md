@@ -442,6 +442,7 @@ grande = "500M"
 formato = "auto"
 nivel = "alto"
 excluir = ["~/Facundo/no-tocar"]
+idioma = "auto"            # auto (el del sistema) | es | en
 
 [drive]
 remoto = "gdrive"
@@ -463,6 +464,15 @@ cada_horas = 6
 ofrecer_comprimir = true   # al pasar el tope, ofrecer comprimir (siempre pregunta)
 buscar_en = "~"
 ```
+
+### Idioma
+
+Zipeadito habla español o inglés. Con `idioma = "auto"` usa el idioma del sistema: si tu
+compu está en español (o no dice nada), queda en español; en cualquier otro idioma, en inglés.
+Se cambia en **Ajustes → Idioma / Language** (la ventana entera cambia la próxima vez que la
+abras), con `idioma = "es"` en la configuración, con `zipeadito --idioma en …` para una sola vez
+o con la variable `ZIPEADITO_IDIOMA=en`. Los nombres de los comandos (`limpiar`, `comprimir`…)
+quedan en español en los dos idiomas, así un script anda igual en cualquier compu.
 
 Lo que comprimís queda anotado en `archivados.json` (en `~/.local/state/zipeadito/`, en
 `%LOCALAPPDATA%\zipeadito\` o en `~/Library/Application Support/zipeadito/estado/`); de ahí sale

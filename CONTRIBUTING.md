@@ -58,6 +58,9 @@ coverage run -m unittest discover -s tests -t . && coverage report
 - **Textos en español rioplatense, claros y sin jerga** («liberar espacio», no «purgar»). Si
   agregás un texto que ve la persona, agregá su traducción en
   `paquetes/zipeadito/zipeadito/idiomas/en.py` (la prueba de idiomas avisa si falta).
+  `python herramientas/textos.py --faltan en` lista lo que falta y `--generar en` lo agrega al
+  final del archivo para que lo completes. Si un texto no se traduce (un nombre propio, un
+  comando), dejalo con `None`.
 - Nada de dependencias nuevas obligatorias en el núcleo.
 
 ## Versiones y cambios
