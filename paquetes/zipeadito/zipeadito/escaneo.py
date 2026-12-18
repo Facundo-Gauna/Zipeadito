@@ -9,7 +9,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from zipeadito import plataforma, reglas
-from zipeadito.util import dentro_de, estado, tamano_en_disco
+from zipeadito.util import dentro_de, estado, punto_de_pausa, tamano_en_disco
 
 GIT_ACTIVIDAD = ("HEAD", "index", "FETCH_HEAD", "ORIG_HEAD")
 
@@ -138,6 +138,7 @@ class Escaner:
             sys.stderr.flush()
 
     def _listar(self, ruta: str) -> list[os.DirEntry]:
+        punto_de_pausa()
         try:
             with os.scandir(ruta) as it:
                 return list(it)

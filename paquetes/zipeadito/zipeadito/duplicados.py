@@ -8,7 +8,7 @@ from collections import defaultdict
 
 from zipeadito import borrar, reglas
 from zipeadito.config import registrar
-from zipeadito.util import Preguntas, estado, amarillo, gris, hace, humano, negrita, rojo, verde
+from zipeadito.util import Preguntas, estado, amarillo, gris, hace, humano, negrita, punto_de_pausa, rojo, verde
 
 
 def _hash(ruta: str, limite: int | None = None) -> str:
@@ -16,6 +16,7 @@ def _hash(ruta: str, limite: int | None = None) -> str:
     leido = 0
     with open(ruta, "rb") as f:
         while bloque := f.read(1024 * 1024 if limite is None else min(1024 * 1024, limite - leido)):
+            punto_de_pausa()
             h.update(bloque)
             leido += len(bloque)
             if limite is not None and leido >= limite:
@@ -32,6 +33,7 @@ def buscar(raiz: str, minimo: int = 1024 * 1024, incluir_ocultas: bool = False) 
     pila = [raiz]
     while pila:
         actual = pila.pop()
+        punto_de_pausa()
         try:
             with os.scandir(actual) as it:
                 entradas = list(it)

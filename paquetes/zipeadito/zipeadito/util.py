@@ -5,7 +5,9 @@ import os
 import re
 import shutil
 import stat
+import subprocess
 import sys
+import threading
 import time
 
 _COLOR = bool(getattr(sys.stdout, "isatty", lambda: False)()) and os.environ.get("NO_COLOR") is None
@@ -132,24 +134,150 @@ def es_terminal() -> bool:
     return bool(getattr(sys.stdout, "isatty", lambda: False)())
 
 
+# --- pausa -------------------------------------------------------------------------------
+# «Pausar» en la ventana: los trabajos de Python se frenan en los puntos de pausa y los programas
+# que estén corriendo (tar, zstd, 7z, ffmpeg...) se suspenden de verdad hasta «Seguir».
+
+_seguir = threading.Event()
+_seguir.set()
+_procesos: set = set()
+_candado = threading.Lock()
+
+
+def en_pausa() -> bool:
+    return not _seguir.is_set()
+
+
+def _suspender(proc, parar: bool) -> None:
+    if proc.poll() is not None:
+        return
+    try:
+        if sys.platform == "win32":
+            import ctypes
+            k32, ntdll = ctypes.windll.kernel32, ctypes.windll.ntdll
+            k32.OpenProcess.restype = ctypes.c_void_p
+            h = k32.OpenProcess(0x0800, False, proc.pid)  # PROCESS_SUSPEND_RESUME
+            if h:
+                try:
+                    (ntdll.NtSuspendProcess if parar else ntdll.NtResumeProcess)(ctypes.c_void_p(h))
+                finally:
+                    k32.CloseHandle(ctypes.c_void_p(h))
+        else:
+            import signal
+            os.kill(proc.pid, signal.SIGSTOP if parar else signal.SIGCONT)
+    except (OSError, AttributeError):
+        pass
+
+
+def pausar() -> None:
+    with _candado:
+        _seguir.clear()
+        for p in list(_procesos):
+            _suspender(p, True)
+
+
+def seguir() -> None:
+    with _candado:
+        for p in list(_procesos):
+            _suspender(p, False)
+        _seguir.set()
+
+
+def matar_procesos() -> None:
+    """Para «Cancelar»: corta los programas que estén corriendo (también si estaban en pausa)."""
+    with _candado:
+        for p in list(_procesos):
+            try:
+                p.kill()
+            except OSError:
+                pass
+
+
+def punto_de_pausa() -> None:
+    """Si el trabajo está en pausa, espera acá. Espera de a poco, así «Cancelar» sigue andando."""
+    while not _seguir.wait(0.2):
+        pass
+
+
+def anotar_proceso(proc) -> None:
+    with _candado:
+        _procesos.add(proc)
+        if not _seguir.is_set():
+            _suspender(proc, True)
+
+
+def soltar_proceso(proc) -> None:
+    with _candado:
+        _procesos.discard(proc)
+
+
+def esperar_procesos(*procs) -> list[int]:
+    """Espera a los programas de a poco, así «Cancelar» en la ventana los corta en el momento
+    (un wait() sin tiempo no deja que Python reciba la orden hasta que el programa termina) y
+    «Pausar» los suspende."""
+    for p in procs:
+        anotar_proceso(p)
+    try:
+        for p in procs:
+            while True:
+                try:
+                    p.wait(timeout=0.3)
+                    break
+                except subprocess.TimeoutExpired:
+                    continue
+    except BaseException:
+        for p in procs:
+            p.kill()
+            p.wait()
+        raise
+    finally:
+        for p in procs:
+            soltar_proceso(p)
+    return [p.returncode for p in procs]
+
+
+def correr(cmd: list[str], *, capture_output: bool = False, text: bool = False) -> subprocess.CompletedProcess:
+    """Como subprocess.run, pero se puede pausar y cancelar desde la ventana."""
+    tubo = subprocess.PIPE if capture_output else None
+    proc = subprocess.Popen(cmd, stdout=tubo, stderr=tubo, stdin=subprocess.DEVNULL, text=text,
+                            **({"errors": "replace"} if text else {}))
+    anotar_proceso(proc)
+    try:
+        while True:
+            try:
+                out, err = proc.communicate(timeout=0.3)
+                break
+            except subprocess.TimeoutExpired:
+                continue
+    except BaseException:
+        proc.kill()
+        proc.wait()
+        raise
+    finally:
+        soltar_proceso(proc)
+    return subprocess.CompletedProcess(cmd, proc.returncode, out, err)
+
+
 def correr_mostrando(cmd: list[str]) -> int:
     """Corre un programa y muestra su salida con print(), así también aparece en la ventana
     (la interfaz gráfica solo ve los print, no lo que un programa escribe directo en la consola)."""
-    import subprocess
     if es_terminal():
         return subprocess.run(cmd).returncode
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace",
                             stdin=subprocess.DEVNULL)
+    anotar_proceso(proc)
     try:
         with proc.stdout:
             for linea in proc.stdout:
                 linea = linea.rstrip()
                 if linea:
                     print("  " + linea)
-    except BaseException:  # Detener en la ventana: no dejar el programa corriendo solo
+    except BaseException:  # Cancelar en la ventana: no dejar el programa corriendo solo
         proc.kill()
         proc.wait()
         raise
+    finally:
+        soltar_proceso(proc)
     return proc.wait()
 
 

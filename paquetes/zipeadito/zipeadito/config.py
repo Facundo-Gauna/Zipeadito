@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import time
 import tomllib
@@ -94,11 +95,112 @@ def _toml(v) -> str:
     raise TypeError(f"no sé guardar {type(v).__name__} en la configuración")
 
 
-def guardar(cfg: dict, ruta: str | None = None) -> str:
-    """Guarda la configuración (lo usa la interfaz gráfica). Deja una copia del archivo anterior
-    en config.toml.bak. Nunca guarda claves: esas van al llavero (ver claves.py)."""
-    ruta = ruta or RUTA_CONFIG
-    os.makedirs(os.path.dirname(ruta), exist_ok=True)
+def _fin_valor(lineas: list[str], i: int, desde: int) -> tuple[int, str]:
+    """Busca dónde termina el valor que empieza en lineas[i][desde:]. Devuelve el índice de la
+    última línea del valor y el comentario que la sigue (con su espacio), si hay."""
+    nivel, comillas = 0, None
+    j = i
+    while j < len(lineas):
+        linea = lineas[j]
+        k = desde if j == i else 0
+        while k < len(linea):
+            c = linea[k]
+            if comillas:
+                if c == "\\" and comillas == '"':
+                    k += 2
+                    continue
+                if c == comillas:
+                    comillas = None
+            elif c in "\"'":
+                comillas = c
+            elif c in "[{":
+                nivel += 1
+            elif c in "]}":
+                nivel -= 1
+            elif c == "#":
+                if nivel <= 0:
+                    resto = linea[:k]
+                    return j, linea[len(resto.rstrip()):]
+                break  # comentario dentro de una lista de varias líneas
+            k += 1
+        if nivel <= 0 and not comillas:
+            return j, ""
+        j += 1
+    raise ValueError("valor sin cerrar")
+
+
+def _con_comentarios(cfg: dict, texto: str) -> str:
+    """Reemplaza los valores dentro del texto existente, conservando comentarios y orden.
+    Las claves o tablas que no estaban se agregan al final de su tabla o del archivo."""
+    lineas = texto.splitlines()
+    tabla = None
+    vistas: dict = {}
+    fin_tabla: dict = {None: -1}
+    i = 0
+    salida: list[str] = []
+    patron_tabla = re.compile(r"^\s*\[([A-Za-z0-9_\-]+)\]\s*(#.*)?$")
+    patron_clave = re.compile(r"^(\s*)([A-Za-z0-9_\-]+)(\s*=\s*)")
+    while i < len(lineas):
+        linea = lineas[i]
+        m = patron_tabla.match(linea)
+        if m:
+            tabla = m.group(1)
+            if tabla in vistas:
+                raise ValueError("tabla repetida")
+            vistas[tabla] = set()
+            salida.append(linea)
+            fin_tabla[tabla] = len(salida) - 1
+            i += 1
+            continue
+        if linea.lstrip().startswith("["):
+            raise ValueError("encabezado que no entiendo")
+        m = patron_clave.match(linea)
+        if m:
+            clave = m.group(2)
+            destino = cfg if tabla is None else cfg.get(tabla)
+            fin, comentario = _fin_valor(lineas, i, m.end())
+            vistas.setdefault(tabla, set()).add(clave)
+            if isinstance(destino, dict) and clave in destino and not isinstance(destino[clave], dict):
+                salida.append(m.group(1) + clave + m.group(3) + _toml(destino[clave]) + comentario)
+            else:
+                salida.extend(lineas[i:fin + 1])  # algo que la interfaz no maneja: queda igual
+            fin_tabla[tabla] = len(salida) - 1
+            i = fin + 1
+            continue
+        salida.append(linea)
+        i += 1
+    # Claves nuevas: al final de su tabla (de atrás para adelante para no correr índices).
+    agregados = []
+    for nombre, valor in cfg.items():
+        if isinstance(valor, dict):
+            if nombre not in vistas:
+                continue
+            faltan = [f"{k} = {_toml(v)}" for k, v in valor.items() if k not in vistas[nombre]]
+        else:
+            if nombre in vistas.get(None, set()):
+                continue
+            faltan = [f"{nombre} = {_toml(valor)}"]
+            nombre = None
+        if faltan:
+            pos = fin_tabla.get(nombre, -1)
+            if nombre is None and pos == -1:  # sin claves sueltas: antes de la primera tabla
+                cabeceras = [n for n, x in enumerate(salida) if patron_tabla.match(x)]
+                pos = cabeceras[0] - 1 if cabeceras else len(salida) - 1
+                while pos >= 0 and not salida[pos].strip():
+                    pos -= 1
+            agregados.append((pos, faltan))
+    por_lugar: dict[int, list[str]] = {}
+    for pos, faltan in agregados:
+        por_lugar.setdefault(pos, []).extend(faltan)
+    for pos in sorted(por_lugar, reverse=True):
+        salida[pos + 1:pos + 1] = por_lugar[pos]
+    for nombre, valor in cfg.items():
+        if isinstance(valor, dict) and nombre not in vistas:
+            salida += ["", f"[{nombre}]"] + [f"{k} = {_toml(v)}" for k, v in valor.items()]
+    return "\n".join(salida) + "\n"
+
+
+def _regenerar(cfg: dict) -> str:
     lineas = ["# Configuración de Zipeadito (guardada desde la interfaz).", ""]
     tablas = []
     for k, v in cfg.items():
@@ -108,7 +210,41 @@ def guardar(cfg: dict, ruta: str | None = None) -> str:
             lineas.append(f"{k} = {_toml(v)}")
     for nombre, tabla in tablas:
         lineas += ["", f"[{nombre}]"] + [f"{k} = {_toml(v)}" for k, v in tabla.items()]
-    texto = "\n".join(lineas) + "\n"
+    return "\n".join(lineas) + "\n"
+
+
+def _coincide(cfg: dict, leido: dict) -> bool:
+    for k, v in cfg.items():
+        if isinstance(v, dict):
+            if not isinstance(leido.get(k), dict) or not _coincide(v, leido[k]):
+                return False
+        elif leido.get(k) != (list(v) if isinstance(v, tuple) else v):
+            return False
+    return True
+
+
+def guardar(cfg: dict, ruta: str | None = None) -> str:
+    """Guarda la configuración (lo usa la interfaz gráfica). Conserva los comentarios y el orden
+    del archivo que ya existe (o de la plantilla). Deja una copia del archivo anterior en
+    config.toml.bak. Nunca guarda claves: esas van al llavero (ver claves.py)."""
+    ruta = ruta or RUTA_CONFIG
+    os.makedirs(os.path.dirname(ruta), exist_ok=True)
+    base = PLANTILLA
+    if os.path.exists(ruta):
+        try:
+            with open(ruta, encoding="utf-8") as f:
+                base = f.read()
+        except (OSError, UnicodeDecodeError):
+            base = PLANTILLA
+    texto = None
+    try:
+        candidato = _con_comentarios(cfg, base)
+        if _coincide(cfg, tomllib.loads(candidato)):
+            texto = candidato
+    except (ValueError, tomllib.TOMLDecodeError):
+        texto = None
+    if texto is None:
+        texto = _regenerar(cfg)
     tomllib.loads(texto)  # si algo quedó mal, mejor fallar antes de tocar el archivo
     if os.path.exists(ruta):
         shutil.copy2(ruta, ruta + ".bak")

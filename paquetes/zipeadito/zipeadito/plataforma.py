@@ -159,8 +159,56 @@ def notificar(titulo: str, texto: str) -> bool:
     return False
 
 
+def _papelera_finder(ruta: str) -> bool:
+    """macOS: le pide al Finder que lo mande a la papelera, así queda "Devolver" (Put Back)."""
+    lit = os.path.abspath(ruta).replace("\\", "\\\\").replace('"', '\\"')
+    try:
+        r = subprocess.run(["osascript", "-e",
+                            f'tell application "Finder" to delete (POSIX file "{lit}")'],
+                           capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return r.returncode == 0 and not os.path.lexists(ruta)
+
+
+def _papelera_nsfilemanager(ruta: str) -> bool:
+    """macOS sin Finder (por ejemplo por SSH): usa NSFileManager trashItemAtURL, el mismo
+    mecanismo del sistema, que también guarda de dónde vino."""
+    try:
+        import ctypes
+        import ctypes.util
+        objc = ctypes.cdll.LoadLibrary(ctypes.util.find_library("objc"))
+        ctypes.cdll.LoadLibrary(ctypes.util.find_library("Foundation"))
+        objc.objc_getClass.restype = ctypes.c_void_p
+        objc.objc_getClass.argtypes = [ctypes.c_char_p]
+        objc.sel_registerName.restype = ctypes.c_void_p
+        objc.sel_registerName.argtypes = [ctypes.c_char_p]
+        envio = objc.objc_msgSend
+
+        def mensaje(obj, sel, *args, tipos=()):
+            f = ctypes.CFUNCTYPE(ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, *tipos)(
+                ctypes.cast(envio, ctypes.c_void_p).value)
+            return f(obj, objc.sel_registerName(sel), *args)
+
+        cadena = mensaje(objc.objc_getClass(b"NSString"), b"stringWithUTF8String:",
+                         os.path.abspath(ruta).encode("utf-8"), tipos=(ctypes.c_char_p,))
+        url = mensaje(objc.objc_getClass(b"NSURL"), b"fileURLWithPath:", cadena,
+                      tipos=(ctypes.c_void_p,))
+        fm = mensaje(objc.objc_getClass(b"NSFileManager"), b"defaultManager")
+        f = ctypes.CFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p,
+                             ctypes.c_void_p, ctypes.c_void_p)(ctypes.cast(envio, ctypes.c_void_p).value)
+        ok = f(fm, objc.sel_registerName(b"trashItemAtURL:resultingItemURL:error:"), url, None, None)
+    except Exception:
+        return False
+    return bool(ok) and not os.path.lexists(ruta)
+
+
 def a_papelera(ruta: str) -> str:
     """Manda a la papelera del sistema. Devuelve dónde quedó (o una descripción)."""
+    if ES_MAC:
+        # Primero los caminos del sistema, que permiten "Devolver" desde la papelera.
+        if _papelera_finder(ruta) or _papelera_nsfilemanager(ruta):
+            return "papelera"
     try:
         from send2trash import send2trash  # opcional: pip install Send2Trash
     except ImportError:

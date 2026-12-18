@@ -5,11 +5,10 @@ import json
 import os
 import shutil
 import stat
-import subprocess
 import tempfile
 from dataclasses import dataclass
 
-from zipeadito import reglas
+from zipeadito import reglas, util
 from zipeadito.config import registrar
 from zipeadito.util import Preguntas, dentro_de, estado, amarillo, gris, hay, humano, negrita, rojo, verde
 
@@ -36,6 +35,7 @@ def buscar(raiz: str, proyectos: list[str], incluir_proyectos: bool, min_imagen:
     out, pila = [], [raiz]
     while pila:
         actual = pila.pop()
+        util.punto_de_pausa()
         if not incluir_proyectos and any(dentro_de(actual, p) for p in proyectos):
             continue
         try:
@@ -103,7 +103,7 @@ def procesar_imagen(ruta: str, lado_maximo: int, calidad: int, convertir: bool, 
         magick = hay("magick") or hay("convert")
         if not magick:
             raise RuntimeError("necesito python-pillow o imagemagick para tocar imágenes")
-        r = subprocess.run([magick, ruta, "-auto-orient", "-resize", f"{lado_maximo}x{lado_maximo}>",
+        r = util.correr([magick, ruta, "-auto-orient", "-resize", f"{lado_maximo}x{lado_maximo}>",
                             "-quality", str(calidad), tmp], capture_output=True)
         if r.returncode != 0:
             raise RuntimeError(r.stderr.decode(errors="replace").strip())
@@ -115,7 +115,7 @@ def procesar_imagen(ruta: str, lado_maximo: int, calidad: int, convertir: bool, 
 # --- video y audio (ffmpeg) -------------------------------------------------------
 
 def _probe(ruta: str) -> dict:
-    r = subprocess.run([hay("ffprobe") or "ffprobe", "-v", "error", "-print_format", "json", "-show_format",
+    r = util.correr([hay("ffprobe") or "ffprobe", "-v", "error", "-print_format", "json", "-show_format",
                         "-show_streams", ruta], capture_output=True, text=True)
     return json.loads(r.stdout or "{}")
 
@@ -140,7 +140,7 @@ def procesar_video(ruta: str, codec: str, crf: int, tmpdir: str) -> str | None:
     if codec == "libx265" and salida_ext == ".mp4":
         base += ["-tag:v", "hvc1"]  # para que lo abran los reproductores de Apple/Windows
     for audio in (["-c:a", "copy"], ["-c:a", "aac", "-b:a", "160k"]):
-        r = subprocess.run(base + audio + [tmp], capture_output=True)
+        r = util.correr(base + audio + [tmp], capture_output=True)
         if r.returncode == 0:
             break
     else:
@@ -154,7 +154,7 @@ def procesar_video(ruta: str, codec: str, crf: int, tmpdir: str) -> str | None:
 
 def procesar_audio(ruta: str, tmpdir: str) -> str | None:
     tmp = os.path.join(tmpdir, "audio.flac")
-    r = subprocess.run([hay("ffmpeg") or "ffmpeg", "-nostdin", "-v", "error", "-y", "-i", ruta, "-c:a", "flac",
+    r = util.correr([hay("ffmpeg") or "ffmpeg", "-nostdin", "-v", "error", "-y", "-i", ruta, "-c:a", "flac",
                         "-compression_level", "8", tmp], capture_output=True)
     if r.returncode != 0:
         raise RuntimeError(r.stderr.decode(errors="replace").strip()[-300:])
@@ -203,6 +203,7 @@ def optimizar(cands: list[Candidato], cfg: dict, preg: Preguntas, clases: set[st
         if preg.simular or not preg.si_no("¿Proceso todo este grupo?"):
             continue
         for c in grupo:
+            util.punto_de_pausa()
             with tempfile.TemporaryDirectory(prefix="zipeadito-") as tmpdir:
                 try:
                     if clase == "imagen":

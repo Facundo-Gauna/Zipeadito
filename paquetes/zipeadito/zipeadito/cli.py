@@ -12,7 +12,7 @@ from zipeadito import (__version__, archivado, archivados, caches, config, dupli
 from zipeadito import borrar as borrado
 from zipeadito.escaneo import Escaner, Inventario, Proyecto
 from zipeadito.util import (Preguntas, dentro_de, edad_texto, amarillo, gris, hace, humano, negrita, parse_edad,
-                            parse_tamano, rojo, uso_disco, verde)
+                            parse_tamano, punto_de_pausa, rojo, uso_disco, verde)
 
 
 # --- helpers ----------------------------------------------------------------------
@@ -220,6 +220,7 @@ def cmd_comprimir(args, cfg) -> int:
     todas = False
     ahorro = 0
     for ruta, proyecto in unidades:
+        punto_de_pausa()
         excl = set()
         if proyecto and not args.con_dependencias:
             excl = {d.ruta for d in proyecto.dependencias}

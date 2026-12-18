@@ -12,7 +12,7 @@ import zipfile
 from dataclasses import dataclass
 from functools import cache
 
-from zipeadito import plataforma, reglas
+from zipeadito import plataforma, reglas, util
 from zipeadito.config import registrar
 from zipeadito.util import hay
 
@@ -178,22 +178,8 @@ def comprimir(carpeta: str, destino: str, plan: Plan, excluir: set[str] | None =
 
 
 def _esperar(*procs: subprocess.Popen) -> list[int]:
-    """Espera a los programas de a poco, así «Detener» en la ventana los corta en el momento
-    (un wait() sin tiempo no deja que Python reciba la orden hasta que el programa termina)."""
-    try:
-        for p in procs:
-            while True:
-                try:
-                    p.wait(timeout=0.3)
-                    break
-                except subprocess.TimeoutExpired:
-                    continue
-    except BaseException:
-        for p in procs:
-            p.kill()
-            p.wait()
-        raise
-    return [p.returncode for p in procs]
+    """Espera a los programas; «Cancelar» los corta y «Pausar» los suspende (ver util)."""
+    return util.esperar_procesos(*procs)
 
 
 def _lista_nul(entradas: list[Entrada]) -> str:
@@ -213,6 +199,7 @@ def _crear(padre: str, entradas: list[Entrada], salida: str, plan: Plan) -> None
                 _zstd_py.ZstdFile(crudo, "w", options=_opciones_zstd(plan.nivel)) as z, \
                 tarfile.open(fileobj=z, mode="w|", format=tarfile.PAX_FORMAT) as t:
             for e in entradas:
+                util.punto_de_pausa()
                 t.add(os.path.join(padre, e.rel), arcname=e.rel, recursive=False)
     elif f == "tar.zst":
         tar_bin, zstd_bin = _tar_zstd_cli()
@@ -252,6 +239,7 @@ def _crear(padre: str, entradas: list[Entrada], salida: str, plan: Plan) -> None
     elif f == "zip":
         with zipfile.ZipFile(salida, "w", allowZip64=True) as z:
             for e in entradas:
+                util.punto_de_pausa()
                 ruta = os.path.join(padre, e.rel)
                 if e.tipo == "d":
                     z.write(ruta, e.rel + "/")
@@ -266,6 +254,7 @@ def _crear(padre: str, entradas: list[Entrada], salida: str, plan: Plan) -> None
         kw = {"preset": _XZ[plan.nivel]} if f == "tar.xz" else {}
         with tarfile.open(salida, modo, format=tarfile.PAX_FORMAT, **kw) as t:
             for e in entradas:
+                util.punto_de_pausa()
                 t.add(os.path.join(padre, e.rel), arcname=e.rel, recursive=False)
     else:
         raise ValueError(f"formato desconocido: {f}")
@@ -277,6 +266,7 @@ def _sha256(ruta: str) -> str:
     h = hashlib.sha256()
     with open(ruta, "rb") as f:
         for bloque in iter(lambda: f.read(1024 * 1024), b""):
+            util.punto_de_pausa()
             h.update(bloque)
     return h.hexdigest()
 
@@ -303,6 +293,7 @@ def verificar(archivo: str, padre: str, entradas: list[Entrada], formato: str) -
                 f = t.extractfile(m)
                 h = hashlib.sha256()
                 for bloque in iter(lambda: f.read(1024 * 1024), b""):
+                    util.punto_de_pausa()
                     h.update(bloque)
                 if m.name in esperados and h.hexdigest() != _sha256(os.path.join(padre, m.name)):
                     raise RuntimeError(f"contenido distinto en {m.name}")
@@ -316,10 +307,10 @@ def verificar(archivo: str, padre: str, entradas: list[Entrada], formato: str) -
                 if proc.wait() != 0:
                     raise RuntimeError("zstd no pudo leer el archivo")
     elif formato == "7z":
-        r = subprocess.run([hay("7z"), "t", "-bd", archivo], capture_output=True, text=True)
+        r = util.correr([hay("7z"), "t", "-bd", archivo], capture_output=True, text=True)
         if r.returncode != 0:
             raise RuntimeError(f"7z t falló: {r.stderr.strip() or r.stdout[-300:]}")
-        r = subprocess.run([hay("7z"), "l", "-slt", "-ba", "-scsUTF-8", archivo], capture_output=True, text=True)
+        r = util.correr([hay("7z"), "l", "-slt", "-ba", "-scsUTF-8", archivo], capture_output=True, text=True)
         ruta, tam, es_dir = None, 0, False
         for linea in r.stdout.splitlines() + [""]:
             if linea.startswith("Path = "):
@@ -361,7 +352,7 @@ def extraer(archivo: str, en: str) -> None:
     os.makedirs(en, exist_ok=True)
     n = os.path.basename(archivo)
     if n.endswith(".tar.zst") and plataforma.tar_gnu() and hay("zstd"):
-        r = subprocess.run([plataforma.tar_gnu(), "--zstd", "--keep-old-files", "-xf", archivo, "-C", en])
+        r = util.correr([plataforma.tar_gnu(), "--zstd", "--keep-old-files", "-xf", archivo, "-C", en])
         if r.returncode != 0:
             raise RuntimeError("tar no pudo extraer (¿ya existe la carpeta?)")
     elif n.endswith(".tar.zst"):
@@ -374,7 +365,7 @@ def extraer(archivo: str, en: str) -> None:
         with _zstd_py.ZstdFile(archivo, "r") as z, tarfile.open(fileobj=z, mode="r|") as t:
             t.extractall(en, filter="data")
     elif n.endswith(".7z"):
-        r = subprocess.run([hay("7z") or "7z", "x", "-aos", "-bd", f"-o{en}", archivo], stdout=subprocess.DEVNULL)
+        r = util.correr([hay("7z") or "7z", "x", "-aos", "-bd", f"-o{en}", archivo], capture_output=True)
         if r.returncode != 0:
             raise RuntimeError("7z no pudo extraer")
     elif n.endswith(".zip"):

@@ -211,9 +211,12 @@ class App:
         self.trabajando.pack(side="left")
         self.progreso_txt = tk.Label(barra, text="Listo.", font=self.L.cuerpo, bg=F["cara"], fg=F["texto_2"])
         self.progreso_txt.pack(side="left", padx=10)
-        self.cancelar_btn = ttk.Button(barra, text="Detener", style="Chico.TButton", command=self.cancelar)
+        self.cancelar_btn = ttk.Button(barra, text="Cancelar", style="Chico.TButton", command=self.cancelar)
         self.cancelar_btn.state(["disabled"])
         self.cancelar_btn.pack(side="right", padx=10, pady=4)
+        self.pausa_btn = ttk.Button(barra, text="Pausar", style="Chico.TButton", command=self.pausar_o_seguir)
+        self.pausa_btn.state(["disabled"])
+        self.pausa_btn.pack(side="right", pady=4)
         self.ver_log = ttk.Button(barra, text="Ocultar registro", style="Chico.TButton", command=self._alternar_log)
         self.ver_log.pack(side="right", pady=4)
 
@@ -404,8 +407,12 @@ class App:
         self.botones_trabajo = [b for b in self.botones_trabajo if b.winfo_exists()]
         for b in self.botones_trabajo:
             b.state(["disabled"])
+        util.seguir()
         self.cancelar_btn.state(["!disabled"])
-        self.trabajando.config(text=f"{titulo[:1].upper()}{titulo[1:]}…")
+        self.pausa_btn.state(["!disabled"])
+        self.pausa_btn.config(text="Pausar")
+        self.titulo_trabajo = f"{titulo[:1].upper()}{titulo[1:]}…"
+        self.trabajando.config(text=self.titulo_trabajo)
         self.progreso_txt.config(text="")
         self.actividad.empezar()
         self.escribir(f"\n== {titulo.upper()} · {time.strftime('%H:%M')} ==\n", "titulo")
@@ -417,7 +424,7 @@ class App:
             try:
                 resultado = funcion()
             except KeyboardInterrupt:
-                print("\nDetenido. Lo que estaba a medio hacer se descartó.")
+                print("\nCancelado. Lo que estaba a medio hacer se descartó.")
             except Exception as e:  # que un error no cierre la ventana
                 print(f"\nError: {e}")
                 if os.environ.get("ZIPEADITO_DEBUG"):
@@ -432,7 +439,10 @@ class App:
         self.botones_trabajo = [b for b in self.botones_trabajo if b.winfo_exists()]
         for b in self.botones_trabajo:
             b.state(["!disabled"])
+        util.seguir()  # por si se canceló estando en pausa
         self.cancelar_btn.state(["disabled"])
+        self.pausa_btn.state(["disabled"])
+        self.pausa_btn.config(text="Pausar")
         self.trabajando.config(text="")
         self.progreso_txt.config(text="Listo.")
         self.actividad.parar()
@@ -457,13 +467,43 @@ class App:
     def con_simular(self, argv: list[str]) -> list[str]:
         return argv + (["--simular"] if self.simular.get() else [])
 
-    def cancelar(self) -> None:
+    def pausar_o_seguir(self) -> None:
         if not (self.hilo and self.hilo.is_alive()):
             return
+        if util.en_pausa():
+            util.seguir()
+            self.pausa_btn.config(text="Pausar")
+            self.trabajando.config(text=self.titulo_trabajo)
+            self.actividad.empezar()
+            self.escribir("\nSigue.\n")
+        else:
+            util.pausar()
+            self.pausa_btn.config(text="Seguir")
+            self.trabajando.config(text="En pausa")
+            self.actividad.parar()
+            self.escribir("\nEn pausa. No se pierde nada: tocá «Seguir» para continuar donde quedó.\n")
+
+    def cancelar(self, preguntar: bool = True) -> None:
+        if not (self.hilo and self.hilo.is_alive()):
+            return
+        if preguntar:
+            estaba = util.en_pausa()
+            if not estaba:
+                util.pausar()  # que no avance mientras pregunto
+            seguro = self.dialogo_si_no("¿Cancelar el trabajo? Lo que esté a medio hacer se descarta. "
+                                        "Si solo querés frenarlo un rato, usá «Pausar».", False)
+            if not seguro:
+                if not estaba:
+                    util.seguir()
+                return
+            if not (self.hilo and self.hilo.is_alive()):
+                return
         # Lanza KeyboardInterrupt dentro del trabajo, igual que Ctrl+C en la terminal.
         ctypes.pythonapi.PyThreadState_SetAsyncExc(ctypes.c_ulong(self.hilo.ident),
                                                    ctypes.py_object(KeyboardInterrupt))
-        self.escribir("\nDeteniendo (corta el programa que esté corriendo y descarta lo incompleto)…\n")
+        util.matar_procesos()
+        util.seguir()
+        self.escribir("\nCancelando (corta el programa que esté corriendo y descarta lo incompleto)…\n")
 
     def cerrar(self) -> None:
         if self.hilo and self.hilo.is_alive():
