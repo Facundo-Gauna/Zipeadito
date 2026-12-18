@@ -1,4 +1,5 @@
 """Versión 0.6: pausar y seguir, ajustes que conservan comentarios y papelera de Mac con «Devolver»."""
+import gc
 import os
 import subprocess
 import sys
@@ -213,6 +214,12 @@ class AppSinPython(unittest.TestCase):
 
 @unittest.skipUnless(_hay_pantalla(), "sin Tkinter o sin pantalla")
 class BotonPausa(unittest.TestCase):
+    def setUp(self):
+        from zipeadito import vigilar  # que un disco casi lleno en la compu de prueba no abra el aviso del tope
+        x = mock.patch.object(vigilar, "uso", return_value=(10, 100, 10.0))
+        x.start()
+        self.addCleanup(x.stop)
+
     def test_pausar_seguir_y_cancelar(self):
         import tkinter as tk
         from zipeadito_gui import app as gui
@@ -260,6 +267,8 @@ class BotonPausa(unittest.TestCase):
             util.INTERFAZ = None
             util.seguir()
             raiz.destroy()
+            raiz = app = None
+            gc.collect()  # que Tk se libere en este hilo y no en el de otra prueba
 
 
 if __name__ == "__main__":

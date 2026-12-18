@@ -23,7 +23,8 @@ DEFECTOS = {
     "medios": {"lado_maximo": 2560, "calidad_jpeg": 85, "crf_video": 28, "codec_video": "libx265"},
     "ia": {"proveedor": "ninguno", "modelo": "", "enviar_contenido": False,
            "url_ollama": "http://localhost:11434", "comando": ""},
-    "vigilar": {"tope": 80, "rutas": plataforma.discos_por_defecto(), "cada_horas": 6},
+    "vigilar": {"tope": 80, "rutas": plataforma.discos_por_defecto(), "cada_horas": 6,
+                "ofrecer_comprimir": True, "buscar_en": "~"},
 }
 
 PLANTILLA = """# Configuración de Zipeadito. Todo es opcional.
@@ -52,6 +53,8 @@ enviar_contenido = false  # true = manda también el comienzo de README/código
 tope = 80             # % de uso del disco a partir del cual avisa
 rutas = RUTAS_DEFECTO  # discos a revisar (si son el mismo, se cuenta una vez)
 cada_horas = 6        # cada cuánto revisa el temporizador (zipeadito vigilar --instalar)
+ofrecer_comprimir = true  # al pasar el tope, ofrecer comprimir proyectos sin uso (siempre pregunta antes)
+buscar_en = "~"      # dónde buscar esos proyectos
 """
 
 

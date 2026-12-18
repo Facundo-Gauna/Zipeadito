@@ -39,7 +39,7 @@ preguntarte.**
 | ☁️ **Sube a Drive** | Con rclone, sin duplicar lo que ya está subido. Y lo restaura donde estaba con un clic. |
 | 🗂️ **Ordena** | Junta carpetas parecidas (`TP1`, `TP2`, `tp-final` → `TP/`) o por tipo de proyecto. Te muestra el plan y se puede deshacer. |
 | 🖼️ **Achica medios** | Fotos, videos y audio, solo si lo pedís. |
-| 🔔 **Te avisa** | Una notificación cuando el disco pasa tu tope (80% por defecto). |
+| 🔔 **Te avisa** | Una notificación cuando el disco pasa tu tope (80% por defecto), y te ofrece comprimir lo que no usás, preguntando antes. |
 | 🤖 **IA opcional** | Ollama local, la API de Anthropic o tu propio programa, para clasificar y reorganizar por tema. Sin IA funciona todo igual. |
 
 ## Hecho para no perder nada

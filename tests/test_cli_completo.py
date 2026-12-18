@@ -14,7 +14,7 @@ try:
 except ImportError:
     import _rutas  # noqa: F401
 
-from zipeadito import archivados, cli, config, organizar
+from zipeadito import archivados, cli, config, organizar, vigilar
 
 VIEJO = time.time() - 400 * 86400
 
@@ -127,6 +127,89 @@ class LineaDeComandos(unittest.TestCase):
         codigo, salida = self.correr("escanear", os.path.join(self.tmp, "nada"))
         self.assertEqual(codigo, 2)
         self.assertIn("No existe", salida)
+
+
+class ComprimirAlPasarElTope(LineaDeComandos):
+    """`vigilar --comprimir`: solo ofrece comprimir si pasaste el tope, y nunca sin preguntar."""
+    test_recorrido_completo = test_responder_que_no_no_borra_nada = test_carpeta_que_no_existe = None
+
+    def disco(self, pct):
+        p = mock.patch.object(vigilar, "uso", return_value=(int(pct), 100, float(pct)))
+        p.start()
+        self.addCleanup(p.stop)
+
+    def comprimidos(self):
+        return [os.path.join(d, f) for d, _, fs in os.walk(self.raiz) for f in fs
+                if f.endswith((".tar.zst", ".7z", ".zip", ".tar.xz", ".tar"))]
+
+    def vigilar(self, *extra, respuestas=_responder):
+        return self.correr("vigilar", "--tope", "80", "--comprimir", "--en", self.raiz, "--sin-uso", "30d",
+                           *extra, self.raiz, respuestas=respuestas)
+
+    def test_debajo_del_tope_no_pregunta_ni_comprime(self):
+        self.disco(50)
+        preguntas = []
+        codigo, salida = self.vigilar(respuestas=lambda p="": preguntas.append(p) or "s")
+        self.assertEqual(codigo, 0)
+        self.assertIn("debajo del tope", salida)
+        self.assertEqual(preguntas, [])
+        self.assertEqual(self.comprimidos(), [])
+
+    def test_pasado_y_decir_que_no_no_toca_nada(self):
+        self.disco(90)
+        codigo, salida = self.vigilar(respuestas=lambda p="": "n")
+        self.assertEqual(codigo, 0)
+        self.assertIn("No comprimí nada", salida)
+        self.assertEqual(self.comprimidos(), [])
+
+    def test_pasado_pregunta_por_cada_proyecto(self):
+        self.disco(90)
+        preguntas = []
+
+        def responder(p=""):
+            preguntas.append(p)
+            if "Te muestro" in p:
+                return "s"
+            return "s" if "TP1" in salida_hasta_ahora() else "n"
+        buffer = io.StringIO()
+        salida_hasta_ahora = buffer.getvalue
+        with mock.patch("builtins.input", side_effect=responder), contextlib.redirect_stdout(buffer):
+            codigo = cli.main(["--config", self.cfg, "vigilar", "--tope", "80", "--comprimir", "--en", self.raiz,
+                               "--sin-uso", "30d", self.raiz])
+        self.assertEqual(codigo, 0)
+        self.assertTrue(any("Te muestro" in p for p in preguntas))
+        self.assertGreaterEqual(sum("¿Comprimir?" in p for p in preguntas), 2)  # una por proyecto viejo
+        # el proyecto con cambios recientes ni se ofrece
+        self.assertNotIn(os.path.join("activo"), [os.path.relpath(os.path.dirname(c), self.raiz)
+                                                   for c in self.comprimidos()])
+        self.assertTrue(self.comprimidos())
+
+    def test_modo_prueba_no_comprime(self):
+        self.disco(90)
+        codigo, _ = self.vigilar("--simular")
+        self.assertEqual(codigo, 0)
+        self.assertEqual(self.comprimidos(), [])
+
+    def test_sin_comprimir_solo_avisa(self):
+        self.disco(90)
+        with mock.patch("builtins.input", side_effect=AssertionError("no debería preguntar")), \
+                contextlib.redirect_stdout(io.StringIO()) as salida:
+            codigo = cli.main(["--config", self.cfg, "vigilar", "--tope", "80", self.raiz])
+        self.assertEqual(codigo, 0)
+        self.assertIn("zipeadito vigilar --comprimir", salida.getvalue())
+        self.assertEqual(self.comprimidos(), [])
+
+    def test_la_notificacion_menciona_comprimir(self):
+        self.disco(90)
+        with mock.patch.object(vigilar.plataforma, "notificar") as notificar, \
+                contextlib.redirect_stdout(io.StringIO()):
+            vigilar.revisar([self.raiz], 80, True, True)
+        self.assertIn("comprimir", notificar.call_args[0][1])
+
+    def test_configuracion_por_defecto(self):
+        vcfg = config.cargar(self.cfg)["vigilar"]
+        self.assertTrue(vcfg["ofrecer_comprimir"])
+        self.assertEqual(vcfg["buscar_en"], "~")
 
 
 if __name__ == "__main__":

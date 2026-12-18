@@ -488,8 +488,25 @@ def cmd_vigilar(args, cfg) -> int:
         return 0
     if args.instalar:
         return 0 if vigilar.instalar(tope, rutas, args.cada or vcfg["cada_horas"], Preguntas().si_no) else 1
-    vigilar.revisar(rutas, tope, args.notificar)
-    return 0
+    ofrecer = bool(vcfg.get("ofrecer_comprimir", True))
+    pasado = vigilar.revisar(rutas, tope, args.notificar, ofrecer or args.comprimir)
+    if not args.comprimir:
+        return 0
+    if not pasado:
+        print(verde("Estás debajo del tope: no hace falta comprimir nada."))
+        return 0
+    donde = os.path.expanduser(args.en or vcfg.get("buscar_en") or "~")
+    if not os.path.isdir(donde):
+        print(rojo(f"No existe la carpeta {donde}."))
+        return 2
+    # Nunca comprime por su cuenta: primero pregunta si querés verlos y después pregunta por cada proyecto.
+    if not Preguntas().si_no(f"\n¿Te muestro los proyectos sin uso en {donde} para comprimir? "
+                             "Te pregunto por cada uno antes de tocar nada.", False):
+        print(gris("No comprimí nada."))
+        return 0
+    sub = construir_parser().parse_args(["comprimir", donde] + (["--sin-uso", args.sin_uso] if args.sin_uso else [])
+                                        + (["--simular"] if args.simular else []))
+    return cmd_comprimir(sub, cfg)
 
 
 def _consultar_ia(args, cfg) -> dict | None:
@@ -781,6 +798,11 @@ def construir_parser() -> argparse.ArgumentParser:
     s.add_argument("--instalar", action="store_true", help="revisar solo, cada cierto tiempo (systemd, Programador de tareas o launchd)")
     s.add_argument("--cada", type=int, help="con --instalar: cada cuántas horas (por defecto 6)")
     s.add_argument("--desinstalar", action="store_true", help="sacar la revisión automática")
+    s.add_argument("--comprimir", action="store_true",
+                   help="si pasaste el tope, ofrecer comprimir proyectos sin uso (pregunta por cada uno)")
+    s.add_argument("--en", help="con --comprimir: dónde buscar los proyectos (por defecto tu carpeta personal)")
+    s.add_argument("--sin-uso", help="con --comprimir: antigüedad mínima (30d, 6m, 1a)")
+    s.add_argument("--simular", action="store_true", help="con --comprimir: mostrar sin comprimir")
     s.set_defaults(func=cmd_vigilar)
 
     s = con_ruta("ia", "Pide a un modelo de IA que clasifique tus proyectos y sugiera qué hacer")

@@ -137,6 +137,7 @@ class App:
 
         self.carpeta = tk.StringVar(value=os.path.expanduser("~"))
         self.simular = tk.BooleanVar(value=True)
+        self._tope_ofrecido = False
         self.botones_trabajo: list[ttk.Button] = []
         self._cabecera()
         self._barra_estado()
@@ -671,6 +672,7 @@ class App:
         for w in self.marco_discos.winfo_children():
             w.destroy()
         primero = True
+        alguno_pasado = False
         for r in aviso.discos(rutas):
             try:
                 usado, total, pct = aviso.uso(r)
@@ -695,11 +697,36 @@ class App:
             limite = total * tope / 100
             if usado >= limite:
                 texto = f"{simbolo} Pasaste tu tope del {tope:g}%. Liberá {humano(usado - limite)} para volver a estar debajo."
+                alguno_pasado = True
             else:
                 texto = f"{simbolo} Te quedan {humano(limite - usado)} antes de llegar a tu tope del {tope:g}%."
             ttk.Label(t, text=texto, style={"bien": "Bien", "cuidado": "Cuidado", "mal": "Mal"}[est] + ".TLabel").grid(
                 row=2, column=1, columnspan=2, sticky="w")
+            if usado >= limite and self.cfg["vigilar"].get("ofrecer_comprimir", True):
+                ttk.Button(t, text="Ver qué comprimir", command=self.comprimir_por_tope).grid(
+                    row=2, column=2, sticky="e")
             t.columnconfigure(1, weight=1)
+        if alguno_pasado and self.cfg["vigilar"].get("ofrecer_comprimir", True) and not self._tope_ofrecido:
+            self._tope_ofrecido = True  # una vez por sesión, para no insistir
+            self.raiz.after(400, lambda: self.comprimir_por_tope(desde_inicio=True))
+
+    def comprimir_por_tope(self, desde_inicio: bool = False) -> None:
+        """Al pasar el tope ofrece comprimir proyectos sin uso. Nunca comprime sin preguntar."""
+        if self.hilo and self.hilo.is_alive():
+            if desde_inicio:
+                self._tope_ofrecido = False  # lo vuelvo a ofrecer cuando termine lo que está corriendo
+            else:
+                self.avisar("Hay un trabajo en marcha. Cuando termine, probá de nuevo.")
+            return
+        donde = os.path.expanduser(self.cfg["vigilar"].get("buscar_en") or "~")
+        prueba = (" Está activado el modo prueba: te muestro qué haría, sin comprimir nada."
+                  if self.simular.get() else "")
+        if not self.dialogo_si_no(f"El disco pasó tu tope del {float(self.cfg['vigilar']['tope']):g}%. "
+                                  f"¿Te muestro los proyectos sin uso en {donde} que podrías comprimir? "
+                                  f"Te pregunto por cada uno antes de tocar nada.{prueba}", False):
+            return
+        self.cli("comprimir al pasar el tope", self.con_simular(["comprimir", donde]),
+                 lambda _: self.cargar_archivados())
 
     def actualizar_estado(self) -> None:
         for w in self.estado_filas.winfo_children():
@@ -1581,7 +1608,7 @@ class App:
     # --- Aviso de disco --------------------------------------------------------------------
     def _pag_aviso(self) -> None:
         f = self._pagina("Aviso de disco", "Te avisa con una notificación cuando el disco pasa tu tope y te dice qué "
-                         "podrías limpiar. Nunca borra nada por su cuenta.")
+                         "podrías limpiar o comprimir. Nunca borra ni comprime nada por su cuenta.")
         vcfg = self.cfg["vigilar"]
         g = ttk.Frame(f, style="Panel.TFrame", padding=12)
         g.pack(fill="x")
@@ -1596,6 +1623,12 @@ class App:
         ttk.Label(g, text="Discos").grid(row=2, column=0, sticky="w")
         self.rutas_aviso = tk.StringVar(value=", ".join(vcfg["rutas"]))
         ttk.Entry(g, textvariable=self.rutas_aviso, width=40).grid(row=2, column=1, sticky="w", padx=8, pady=4)
+        self.ofrecer_comprimir = tk.BooleanVar(value=bool(vcfg.get("ofrecer_comprimir", True)))
+        ttk.Checkbutton(g, text="Al pasar el tope, ofrecerme comprimir proyectos sin uso (siempre pregunta antes)",
+                        variable=self.ofrecer_comprimir).grid(row=3, column=0, columnspan=2, sticky="w", pady=4)
+        ttk.Label(g, text="Buscarlos en").grid(row=4, column=0, sticky="w")
+        self.buscar_en = tk.StringVar(value=vcfg.get("buscar_en") or "~")
+        ttk.Entry(g, textvariable=self.buscar_en, width=40).grid(row=4, column=1, sticky="w", padx=8, pady=4)
         fila = ttk.Frame(f)
         fila.pack(fill="x", pady=10)
         self._boton(fila, "Activar aviso automático", self.activar_aviso, style="Primario.TButton")
@@ -1623,13 +1656,17 @@ class App:
 
     def _guardar_aviso(self) -> None:
         self.cfg["vigilar"] = {"tope": int(self.tope.get()), "rutas": self._rutas_aviso(),
-                               "cada_horas": int(self.cada.get())}
+                               "cada_horas": int(self.cada.get()),
+                               "ofrecer_comprimir": bool(self.ofrecer_comprimir.get()),
+                               "buscar_en": self.buscar_en.get().strip() or "~"}
         self._guardar_cfg(avisar=False)
 
     def revisar_ahora(self) -> None:
         self._guardar_aviso()
         tope, rutas = self.tope.get(), self._rutas_aviso()
-        self.en_segundo_plano("revisar el disco", lambda: aviso.revisar(rutas, tope))
+        ofrecer = bool(self.ofrecer_comprimir.get())
+        self.en_segundo_plano("revisar el disco", lambda: aviso.revisar(rutas, tope, False, ofrecer),
+                              lambda pasado: self.comprimir_por_tope() if pasado and ofrecer else None)
 
     def activar_aviso(self) -> None:
         self._guardar_aviso()

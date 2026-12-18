@@ -246,6 +246,7 @@ zipeadito vigilar                          # revisa / y ~ ahora mismo contra el 
 zipeadito vigilar --instalar               # que revise solo cada 6 h y avise con una notificación
 zipeadito vigilar --instalar --tope 75 --cada 12
 zipeadito vigilar --desinstalar
+zipeadito vigilar --comprimir              # si pasaste el tope, ofrece comprimir proyectos sin uso
 
 # 12. Pedirle sugerencias a una IA
 zipeadito ia ~/Facundo --proveedor ollama --mostrar
@@ -357,6 +358,21 @@ cada 6 horas, sin permisos de administrador:
 
 Te muestra lo que va a crear antes de hacerlo. **Nunca borra nada**: solo avisa.
 
+**Comprimir al pasar el tope.** Cuando el disco pasó el tope, Zipeadito te ofrece comprimir los
+proyectos que no tocás hace tiempo (6 meses por defecto), pero **nunca comprime solo**:
+
+- En la ventana: al abrirla con el disco pasado te pregunta una vez si querés ver qué podés
+  comprimir, y la tarjeta del disco tiene el botón **Ver qué comprimir**. Si decís que sí, te
+  pregunta por cada proyecto antes de comprimirlo. Con el **Modo prueba** prendido te avisa y solo
+  muestra lo que haría.
+- En la terminal: `zipeadito vigilar --comprimir` revisa el disco; si pasaste el tope te pregunta si
+  querés ver los proyectos y después pregunta por cada uno. `--en ~/Facundo` elige dónde buscar,
+  `--sin-uso 1a` cambia la antigüedad y `--simular` muestra sin comprimir.
+- La revisión automática nunca comprime: la notificación solo te dice que abras Zipeadito.
+
+Se apaga con `ofrecer_comprimir = false` en `[vigilar]` o desde la página **Aviso de disco**, donde
+también elegís en qué carpeta buscar (`buscar_en`, tu carpeta personal por defecto).
+
 ### Lo que sí no se puede deshacer
 
 - Borrar dependencias (se pueden reinstalar, pero tarda).
@@ -444,6 +460,8 @@ proveedor = "ninguno"
 tope = 80
 rutas = ["/", "~"]
 cada_horas = 6
+ofrecer_comprimir = true   # al pasar el tope, ofrecer comprimir (siempre pregunta)
+buscar_en = "~"
 ```
 
 Lo que comprimís queda anotado en `archivados.json` (en `~/.local/state/zipeadito/`, en

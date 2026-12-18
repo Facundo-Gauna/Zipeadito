@@ -35,8 +35,10 @@ def discos(rutas: list[str]) -> list[str]:
     return out
 
 
-def sugerencias() -> list[str]:
+def sugerencias(ofrecer_comprimir: bool = False) -> list[str]:
     out = []
+    if ofrecer_comprimir:
+        out.append("comprimir proyectos sin uso, preguntándote por cada uno: `zipeadito vigilar --comprimir`")
     tams = []
     for c in caches.catalogo():
         if c.rutas and not c.medir_con and (c.vaciar_rutas or (c.programa and hay(c.programa))):
@@ -52,8 +54,9 @@ def sugerencias() -> list[str]:
     return out
 
 
-def revisar(rutas: list[str], tope: float, notificar_escritorio: bool = False) -> bool:
-    """Devuelve True si algún disco pasó el tope."""
+def revisar(rutas: list[str], tope: float, notificar_escritorio: bool = False,
+            ofrecer_comprimir: bool = False) -> bool:
+    """Devuelve True si algún disco pasó el tope. Solo informa: nunca borra ni comprime."""
     pasado = False
     for r in discos(rutas):
         usado, total, pct = uso(r)
@@ -67,12 +70,13 @@ def revisar(rutas: list[str], tope: float, notificar_escritorio: bool = False) -
             if notificar_escritorio:
                 plataforma.notificar(f"Disco al {pct:.0f}%",
                           f"{r} pasó tu tope de {tope:g}%. Liberá unos {humano(sobra)}: "
-                          "abrí Zipeadito para ver qué limpiar.")
+                          + ("abrí Zipeadito: te propone qué limpiar y qué comprimir."
+                           if ofrecer_comprimir else "abrí Zipeadito para ver qué limpiar."))
         else:
             print(verde(linea))
     if pasado:
         print(negrita("Ideas (no borré nada):"))
-        for s in sugerencias():
+        for s in sugerencias(ofrecer_comprimir):
             print(f"  - {s}")
     return pasado
 

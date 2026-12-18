@@ -43,7 +43,7 @@ asking.**
 | ☁️ **Upload to Drive** | Through rclone, without duplicating what is already there. Restores it to its original place in one click. |
 | 🗂️ **Organize** | Groups similar folders (`TP1`, `TP2`, `tp-final` → `TP/`) or by project type. Shows you the plan first and can be undone. |
 | 🖼️ **Shrink media** | Photos, videos and audio, only when you ask. |
-| 🔔 **Warns you** | A notification when the disk passes your limit (80% by default). |
+| 🔔 **Warns you** | A notification when the disk passes your limit (80% by default), and an offer to compress what you don't use, asking first. |
 | 🤖 **Optional AI** | Local Ollama, the Anthropic API or your own program, to classify and reorganize by topic. Everything works the same without AI. |
 
 ## Built not to lose anything

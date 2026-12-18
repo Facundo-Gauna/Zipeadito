@@ -7,6 +7,20 @@ Todos los cambios de Zipeadito, del más nuevo al más viejo. El formato sigue
 
 ## [Sin publicar]
 
+### Agregado
+- **Comprimir al pasar el tope de disco**: la ventana te ofrece ver qué proyectos sin uso podés
+  comprimir y `zipeadito vigilar --comprimir` hace lo mismo en la terminal. Siempre pregunta antes
+  y por cada proyecto; la revisión automática nunca comprime.
+- **Terminal en la app de Windows**: `zipeadito-cli.exe` viene al lado de `Zipeadito.exe`.
+- `CONTRIBUTING.md`, `SECURITY.md`, código de conducta, plantillas de issues y pull requests y
+  Dependabot.
+- Este archivo de cambios y un solo lugar para la versión (`VERSION` y `herramientas/version.py`).
+
+### Cambiado
+- El CI revisa el código con ruff, que la versión coincida en todos lados y la cobertura de las
+  pruebas (mínimo 70%). Pruebas nuevas para Google Drive, los conectores de IA, la línea de comandos
+  de punta a punta y archivos comprimidos maliciosos.
+
 ## [0.6.0] - 2026-12-18
 
 ### Agregado
