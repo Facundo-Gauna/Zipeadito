@@ -18,7 +18,7 @@ papelera = ["Send2Trash"]
 zipeadito = "zipeadito.cli:main"
 
 [tool.setuptools]
-packages = ["zipeadito"]
+packages = ["zipeadito", "zipeadito.idiomas"]
 
 [tool.setuptools.dynamic]
 version = {attr = "zipeadito.__version__"}

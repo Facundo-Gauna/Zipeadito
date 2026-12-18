@@ -28,3 +28,21 @@ class Version(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PaquetesCompletos(unittest.TestCase):
+    """Cada carpeta con código tiene que entrar en el paquete que se instala (si no, falla al importar)."""
+
+    def test_pyproject_lista_todas_las_subcarpetas(self):
+        import re
+        raiz = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "paquetes")
+        for carpeta in ("zipeadito", "zipeadito-gui", "zipeadito-ia"):
+            base = os.path.join(raiz, carpeta)
+            with open(os.path.join(base, "pyproject.toml"), encoding="utf-8") as f:
+                listados = set(re.findall(r'"([\w.]+)"', re.search(r"^packages = \[(.*)\]$", f.read(), re.M).group(1)))
+            hay = set()
+            for d, subs, archivos in os.walk(base):
+                subs[:] = [s for s in subs if s not in ("__pycache__", "build") and not s.endswith(".egg-info")]
+                if "__init__.py" in archivos:
+                    hay.add(os.path.relpath(d, base).replace(os.sep, "."))
+            self.assertEqual(listados, hay, carpeta)
