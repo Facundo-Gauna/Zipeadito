@@ -96,5 +96,56 @@ class Videos(unittest.TestCase):
         self.assertIsNone(medios.procesar_video(hevc, "libx265", 28, self.tmp))
 
 
+@unittest.skipUnless(medios.Image is not None or MAGICK, "hace falta Pillow o ImageMagick")
+class DesdeLaLineaDeComandos(unittest.TestCase):
+    def test_modo_prueba_no_toca_y_despues_achica_solo_lo_de_afuera_de_proyectos(self):
+        import contextlib
+        import io
+        from zipeadito import cli, config
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp)
+        fotos = os.path.join(tmp, "fotos")
+        proyecto = os.path.join(tmp, "web")
+        os.makedirs(fotos)
+        os.makedirs(os.path.join(proyecto, "img"))
+        with open(os.path.join(proyecto, "package.json"), "w") as f:
+            f.write("{}")
+        grande = os.path.join(fotos, "playa.png")
+        del_proyecto = os.path.join(proyecto, "img", "logo.png")
+        for ruta in (grande, del_proyecto):
+            _foto(ruta)
+        antes = os.path.getsize(grande)
+        antes_proyecto = os.path.getsize(del_proyecto)
+        cfg = os.path.join(tmp, "config.toml")
+
+        def correr(*extra, respuesta="s"):
+            with mock.patch("builtins.input", return_value=respuesta), \
+                    mock.patch.object(config, "RUTA_REGISTRO", os.path.join(tmp, "registro.log")), \
+                    contextlib.redirect_stdout(io.StringIO()) as salida:
+                codigo = cli.main(["--config", cfg, "medios", tmp, "--imagenes", "--min-imagen", "10K",
+                                   "--lado", "800", *extra])
+            return codigo, salida.getvalue()
+
+        self.assertEqual(correr("--simular")[0], 0)
+        self.assertEqual(os.path.getsize(grande), antes)
+        self.assertEqual(correr(respuesta="n")[0], 0)
+        self.assertEqual(os.path.getsize(grande), antes)
+        codigo, salida = correr()
+        self.assertEqual(codigo, 0, salida)
+        self.assertLess(os.path.getsize(grande), antes)
+        self.assertEqual(os.path.getsize(del_proyecto), antes_proyecto)  # dentro de un proyecto no se toca
+        self.assertEqual(correr("--videos")[0], 0)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(cli.main(["--config", cfg, "medios", tmp]), 2)  # sin decir qué, no hace nada
+
+
+def _foto(ruta):
+    """Una imagen grande de 3000×2000 con ruido, que se achica bien."""
+    if medios.Image is not None:
+        medios.Image.effect_noise((3000, 2000), 60).convert("RGB").save(ruta)
+    else:
+        util.correr([MAGICK, "-size", "3000x2000", "plasma:", ruta], capture_output=True)
+
+
 if __name__ == "__main__":
     unittest.main()

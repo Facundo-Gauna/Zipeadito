@@ -1,0 +1,8 @@
+# El revisor de código que usa GitHub Actions: `ruff check .`
+line-length = 120
+target-version = "py312"
+extend-exclude = ["empaquetar/zipeadito.spec"]
+
+[lint]
+# Errores reales (nombres sin definir, imports que sobran, sintaxis) y trampas comunes de Python.
+select = ["E9", "F", "B"]

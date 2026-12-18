@@ -6,7 +6,7 @@ Acá hay dos flujos de GitHub Actions listos para usar. Están en `ci/` y no en
 
 | Archivo | Qué hace | Cuándo corre |
 |---|---|---|
-| `pruebas.yml` | Corre todas las pruebas en Linux, Windows y macOS con Python 3.12, 3.13 y 3.14 | En cada push a `main` y en cada pull request |
+| `pruebas.yml` | Revisa el código con ruff, controla que la versión coincida en todos lados y corre todas las pruebas en Linux, Windows y macOS con Python 3.12, 3.13 y 3.14 (en Linux también mide la cobertura: falla si baja del 70%) | En cada push a `main` y en cada pull request |
 | `compilar.yml` | Arma la app sin Python: `Zipeadito.exe` (Windows), `Zipeadito.app` (Mac Apple Silicon e Intel) y `zipeadito` (Linux), y prueba que arranque | A mano, o al subir una etiqueta `v0.6.0`, `v0.7.0`... |
 
 ## Activarlos (una sola vez)

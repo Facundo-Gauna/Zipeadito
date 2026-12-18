@@ -42,7 +42,7 @@ def resumen(inv: Inventario, enviar_contenido: bool, maximo: int = 300) -> list[
     items = []
     for p in inv.proyectos[:maximo]:
         exts = Counter()
-        for raiz, dirs, archivos in os.walk(p.ruta):
+        for _raiz, dirs, archivos in os.walk(p.ruta):
             dirs[:] = [d for d in dirs if not d.startswith(".") and d != "node_modules"]
             for a in archivos:
                 exts[os.path.splitext(a)[1].lower() or "(sin ext)"] += 1

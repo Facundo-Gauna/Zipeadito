@@ -292,7 +292,7 @@ def verificar(archivo: str, padre: str, entradas: list[Entrada], formato: str) -
                     continue
                 f = t.extractfile(m)
                 h = hashlib.sha256()
-                for bloque in iter(lambda: f.read(1024 * 1024), b""):
+                for bloque in iter(lambda: f.read(1024 * 1024), b""):  # noqa: B023 (se usa en la misma vuelta)
                     util.punto_de_pausa()
                     h.update(bloque)
                 if m.name in esperados and h.hexdigest() != _sha256(os.path.join(padre, m.name)):

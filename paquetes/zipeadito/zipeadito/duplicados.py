@@ -59,7 +59,7 @@ def buscar(raiz: str, minimo: int = 1024 * 1024, incluir_ocultas: bool = False) 
                 vistos_inodo.add(clave)
                 por_tam[st.st_size].append(e.path)
     grupos = []
-    for tam, rutas in por_tam.items():
+    for rutas in por_tam.values():
         if len(rutas) < 2:
             continue
         por_inicio = defaultdict(list)

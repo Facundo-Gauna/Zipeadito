@@ -1,0 +1,8 @@
+[run]
+source = paquetes
+omit = */__main__.py
+
+[report]
+fail_under = 70
+show_missing = false
+skip_empty = true

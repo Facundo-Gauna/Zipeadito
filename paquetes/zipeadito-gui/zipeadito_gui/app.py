@@ -328,7 +328,7 @@ class App:
     def ir(self, nombre: str) -> None:
         self._pags[nombre].tkraise()
         self.ventana.poner_titulo(nombre.upper())
-        for n, (f, partes, ico, t1, t2) in self._nav.items():
+        for n, (_f, partes, ico, t1, t2) in self._nav.items():
             activo = n == nombre
             fondo = F["acento"] if activo else F["cara"]
             for w in partes:
