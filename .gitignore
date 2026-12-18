@@ -8,3 +8,4 @@ venv/
 *.mp4
 *.gif
 *.zip
+!docs/demo.gif
