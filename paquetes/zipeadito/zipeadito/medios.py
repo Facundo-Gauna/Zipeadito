@@ -84,8 +84,9 @@ def procesar_imagen(ruta: str, lado_maximo: int, calidad: int, convertir: bool, 
     tmp = os.path.join(tmpdir, "img" + ext)
     if Image is not None:
         with Image.open(ruta) as im:
-            exif = im.info.get("exif")
             im = ImageOps.exif_transpose(im)
+            # el EXIF después de enderezar: sin la marca de giro, así no se vuelve a girar al abrirla
+            exif = im.getexif().tobytes() if im.getexif() else None
             if max(im.size) > lado_maximo:
                 im.thumbnail((lado_maximo, lado_maximo), Image.LANCZOS)
             if ext in (".jpg", ".jpeg"):
@@ -100,7 +101,8 @@ def procesar_imagen(ruta: str, lado_maximo: int, calidad: int, convertir: bool, 
             else:
                 im.save(tmp)
     else:
-        magick = hay("magick") or hay("convert")
+        # en Windows «convert» es otro programa del sistema (convierte discos), no ImageMagick
+        magick = hay("magick") or (None if os.name == "nt" else hay("convert"))
         if not magick:
             raise RuntimeError("necesito python-pillow o imagemagick para tocar imágenes")
         r = util.correr([magick, ruta, "-auto-orient", "-resize", f"{lado_maximo}x{lado_maximo}>",
@@ -127,6 +129,10 @@ def _duracion(info: dict) -> float:
         return 0.0
 
 
+# Audio que los reproductores de todos lados aceptan dentro de un .mp4.
+AUDIO_PARA_MP4 = {"aac", "mp3", "ac3", "eac3", "alac"}
+
+
 def procesar_video(ruta: str, codec: str, crf: int, tmpdir: str) -> str | None:
     info = _probe(ruta)
     videos = [s for s in info.get("streams", []) if s.get("codec_type") == "video"]
@@ -139,7 +145,12 @@ def procesar_video(ruta: str, codec: str, crf: int, tmpdir: str) -> str | None:
             "-crf", str(crf), "-preset", "medium", "-c:s", "copy"]
     if codec == "libx265" and salida_ext == ".mp4":
         base += ["-tag:v", "hvc1"]  # para que lo abran los reproductores de Apple/Windows
-    for audio in (["-c:a", "copy"], ["-c:a", "aac", "-b:a", "160k"]):
+    audios = [s.get("codec_name") for s in info.get("streams", []) if s.get("codec_type") == "audio"]
+    opciones = [["-c:a", "copy"], ["-c:a", "aac", "-b:a", "160k"]]
+    if salida_ext == ".mp4" and any(a not in AUDIO_PARA_MP4 for a in audios):
+        # PCM y otros entran en el .mp4 pero muchos reproductores después no lo suenan
+        opciones = opciones[1:]
+    for audio in opciones:
         r = util.correr(base + audio + [tmp], capture_output=True)
         if r.returncode == 0:
             break

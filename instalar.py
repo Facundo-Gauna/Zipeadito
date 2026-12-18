@@ -100,6 +100,8 @@ def main() -> int:
         extras.append(os.path.join(PAQUETES, "zipeadito-gui"))
     if ia:
         extras.append(os.path.join(PAQUETES, "zipeadito-ia"))
+    gui_extra = [e for e in extras if e.endswith("zipeadito-gui")]
+    ia_extra = [e for e in extras if e.endswith("zipeadito-ia")]
 
     pipx = conseguir_pipx()
     ok = False
@@ -107,8 +109,11 @@ def main() -> int:
         # --system-site-packages: así ve Tkinter y lo que instale el sistema (python-pillow, etc.)
         # --python: el mismo Python con el que abriste el instalador (el que tiene Tkinter)
         ok = correr(pipx + ["install", "--force", "--python", sys.executable, "--system-site-packages", partes[0]])
-        if ok and extras:
-            ok = correr(pipx + ["inject", "--force", "--include-apps", "zipeadito", *extras])
+        # --include-apps solo para la ventana: pipx falla si el paquete no trae comandos (la IA).
+        if ok and gui_extra:
+            ok = correr(pipx + ["inject", "--force", "--include-apps", "zipeadito", *gui_extra])
+        if ok and ia_extra:
+            ok = correr(pipx + ["inject", "--force", "zipeadito", *ia_extra])
         if ok:
             subprocess.run(pipx + ["ensurepath"], capture_output=True)
     elif not protegido():
@@ -126,7 +131,7 @@ def main() -> int:
     from zipeadito import dependencias
     dependencias.anotar_carpeta_paquetes(PAQUETES)
 
-    print("\nListo. Ahora reviso qué programas faltan (7-Zip, rclone, zstd…).")
+    print("\nListo. Ahora reviso qué programas faltan (7-Zip, rclone, zstd…).", flush=True)
     exe = shutil.which("zipeadito") or os.path.expanduser(
         "~/.local/bin/zipeadito" + (".exe" if ES_WINDOWS else ""))
     if os.path.exists(exe):

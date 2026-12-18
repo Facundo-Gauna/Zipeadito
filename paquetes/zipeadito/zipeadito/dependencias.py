@@ -264,14 +264,21 @@ def plan(reqs: list[Requisito], tiene_terminal: bool | None = None) -> tuple[lis
                        f"(usa pipx) o corré: pipx inject zipeadito {r.pip}") for r in pip]
     if componentes:
         carpeta = carpeta_paquetes()
-        rutas = [os.path.join(carpeta, r.componente) for r in componentes] if carpeta else []
-        cmd = _pip(rutas, apps=True) if carpeta else None
-        if cmd:
-            pasos.append(Paso(cmd, [r.nombre for r in componentes]))
-        else:
-            como = (f"pipx inject --include-apps zipeadito {' '.join(rutas)}" if carpeta
-                    else "volvé a correr el instalador (instalar.py) desde la carpeta de Zipeadito")
-            no += [(r, f"Corré: {como}") for r in componentes]
+        # pipx inject --include-apps falla con un paquete que no trae comandos (zipeadito-ia),
+        # así que la ventana (que sí trae zipeadito-gui) va aparte.
+        for con_apps in (True, False):
+            grupo = [r for r in componentes if (r.componente == "zipeadito-gui") == con_apps]
+            if not grupo:
+                continue
+            rutas = [os.path.join(carpeta, r.componente) for r in grupo] if carpeta else []
+            cmd = _pip(rutas, apps=con_apps) if carpeta else None
+            if cmd:
+                pasos.append(Paso(cmd, [r.nombre for r in grupo]))
+            else:
+                bandera = "--include-apps " if con_apps else ""
+                como = (f"pipx inject {bandera}zipeadito {' '.join(rutas)}" if carpeta
+                        else "volvé a correr el instalador (instalar.py) desde la carpeta de Zipeadito")
+                no += [(r, f"Corré: {como}") for r in grupo]
     return pasos, no
 
 

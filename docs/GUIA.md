@@ -97,6 +97,11 @@ un símbolo y una palabra, para que se entiendan sin distinguir colores.
 - **Licencia MIT** y README también en inglés.
 - Pruebas automáticas y armado de las apps con GitHub Actions, listos para activar (ver
   [ci/LEEME.md](../ci/LEEME.md)).
+- Arreglos de una revisión completa desde cero: el instalador ya no falla al elegir la IA; las
+  fotos de celular que venían giradas no quedan de costado al achicarlas; los videos `.mov` con
+  audio sin comprimir quedan con un audio que suena en cualquier reproductor; en Windows no se
+  confunde el programa `convert` del sistema con ImageMagick; y una carpeta restaurada deja de
+  figurar como «borrada» en la lista de comprimidos.
 
 ## Cambios en la 0.5
 
@@ -471,7 +476,8 @@ Lo que comprimís queda anotado en `archivados.json` (en `~/.local/state/zipeadi
 Todo se probó en Linux (Ubuntu en una máquina de pruebas), con Python 3.12, 3.13 y 3.14, incluida
 la interfaz gráfica en una pantalla virtual: escanear con progreso, calcular cuánto se puede
 liberar, borrar dependencias confirmando en una ventanita, comprimir y borrar el original,
-restaurar en todos los formatos, organizar y deshacer, subir y bajar con rclone, la página
+restaurar en todos los formatos (desde la lista, con los archivos idénticos al original),
+organizar y deshacer, achicar fotos y videos de verdad con Pillow, ImageMagick y ffmpeg, subir y bajar con rclone, la página
 Programas, pausar y seguir (con tar y otros programas suspendidos de verdad), guardar ajustes con
 comentarios y comprimir en `.tar.zst` solo con Python, como pasaría en Windows o macOS. La app sin
 Python de Linux se armó y se probó (ventana, escanear, comprimir y verificar en tar.zst, zip y 7z).

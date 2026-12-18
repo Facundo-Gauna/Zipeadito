@@ -385,6 +385,10 @@ def cmd_restaurar(args, cfg) -> int:
             os.remove(bajado)
             os.rmdir(os.path.dirname(bajado))
     print(verde(f"Listo: extraído en {en}"))
+    if origen and os.path.isdir(origen):  # volvió a su lugar: ya no figura como borrada
+        for i in archivados.cargar():
+            if i["origen"] == origen and i.get("original_borrado"):
+                archivados.actualizar(i, original_borrado=False)
     if not remoto and archivo and preg.si_no(f"¿Borro el comprimido {os.path.basename(archivo)}?"):
         borrado.borrar_definitivo(archivo)
         for i in archivados.cargar():

@@ -80,6 +80,15 @@ class Planes(unittest.TestCase):
         self.assertEqual(no, [])
         self.assertTrue(pasos[0].comando[-1].endswith(os.path.join("paquetes", "zipeadito-ia")))
 
+    def test_la_ia_se_agrega_sin_include_apps(self):
+        # pipx falla con --include-apps si el paquete no trae comandos, como zipeadito-ia.
+        pasos, no = self._plan("Linux", "pacman", ["gui", "ia"], entorno=True, pipx=True)
+        self.assertEqual(no, [])
+        gui = next(p for p in pasos if p.comando[-1].endswith("zipeadito-gui"))
+        ia = next(p for p in pasos if p.comando[-1].endswith("zipeadito-ia"))
+        self.assertIn("--include-apps", gui.comando)
+        self.assertNotIn("--include-apps", ia.comando)
+
     def test_describir_muestra_el_comando(self):
         pasos, _ = self._plan("Linux", "pacman", ["rclone"])
         texto = dep.describir(pasos)
