@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "zipeadito"
-version = "0.5.0"
+version = "0.6.0"
 description = "Núcleo de Zipeadito: escanea, limpia dependencias, comprime cada proyecto y lo sube a Drive (Linux, Windows y macOS)"
 requires-python = ">=3.12"
 license = {text = "MIT"}

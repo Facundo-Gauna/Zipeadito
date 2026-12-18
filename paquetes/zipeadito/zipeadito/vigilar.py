@@ -96,39 +96,49 @@ def plan_instalacion(tope: float, rutas: list[str], horas: int) -> tuple[dict[st
     rutas = [os.path.realpath(os.path.expanduser(r)) for r in rutas]  # el sistema no entiende "~"
     horas = max(1, int(horas))
     estado = plataforma.carpeta_estado()
+    app = plataforma.EMPAQUETADO  # la app sin Python se llama a sí misma con «vigilar ...»
+    orden = ["vigilar", "--notificar", "--tope", f"{tope:g}", *rutas]
     if plataforma.ES_WINDOWS:
+        cada = ["/SC", "HOURLY", "/MO", str(horas)] if horas < 24 else ["/SC", "DAILY", "/MO", str(max(1, horas // 24))]
+        if app:
+            marca = os.path.join(estado, "vigilar-activo.txt")
+            tr = subprocess.list2cmdline([sys.executable, *orden])
+            return ({marca: "Aviso de disco activado desde la app de Zipeadito. Se borra con --desinstalar.\n"},
+                    [["schtasks", "/Create", "/F", "/TN", NOMBRE, *cada, "/TR", tr]])
         lanzador = os.path.join(estado, "vigilar.pyw")
         pyw = os.path.join(os.path.dirname(sys.executable), "pythonw.exe")
         py = pyw if os.path.isfile(pyw) else sys.executable  # pythonw: sin ventana negra
-        cada = ["/SC", "HOURLY", "/MO", str(horas)] if horas < 24 else ["/SC", "DAILY", "/MO", str(max(1, horas // 24))]
         return ({lanzador: _lanzador(tope, rutas)},
                 [["schtasks", "/Create", "/F", "/TN", NOMBRE, *cada, "/TR", f'"{py}" "{lanzador}"']])
     lanzador = os.path.join(estado, "vigilar.py")
+    programa = [sys.executable, *orden] if app else [sys.executable, lanzador]
+    propios = {} if app else {lanzador: _lanzador(tope, rutas)}
     if plataforma.ES_MAC:
         plist = os.path.join(plataforma.CASA, "Library", "LaunchAgents", f"{NOMBRE_MAC}.plist")
+        argumentos = "".join(f"<string>{escape(a)}</string>" for a in programa)
         texto = f"""<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
   <key>Label</key><string>{NOMBRE_MAC}</string>
   <key>ProgramArguments</key>
-  <array><string>{escape(sys.executable)}</string><string>{escape(lanzador)}</string></array>
+  <array>{argumentos}</array>
   <key>StartInterval</key><integer>{horas * 3600}</integer>
   <key>RunAtLoad</key><true/>
 </dict>
 </plist>
 """
-        return ({lanzador: _lanzador(tope, rutas), plist: texto},
+        return ({**propios, plist: texto},
                 [["launchctl", "bootstrap", f"gui/{os.getuid()}", plist]])
     servicio = os.path.join(UNIDAD, f"{NOMBRE}.service")
     timer = os.path.join(UNIDAD, f"{NOMBRE}.timer")
-    return ({lanzador: _lanzador(tope, rutas),
+    return ({**propios,
              servicio: f"""[Unit]
 Description=zipeadito: aviso si el disco pasa el {tope:g}%
 
 [Service]
 Type=oneshot
-ExecStart={shlex.quote(sys.executable)} {shlex.quote(lanzador)}
+ExecStart={shlex.join(programa)}
 """,
              timer: f"""[Unit]
 Description=Revisa el uso del disco cada {horas} h

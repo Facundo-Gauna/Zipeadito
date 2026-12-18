@@ -1,5 +1,7 @@
 <div align="center">
 
+**Español** · [English](README.en.md)
+
 # Zipeadito
 
 **Recuperá gigas de tu disco sin perder ni un proyecto.**
@@ -7,11 +9,12 @@
 Encuentra los `node_modules`, `.venv` y `target` olvidados, comprime lo que no usás
 y lo sube a Google Drive. Todo con una ventana retro que te pregunta antes de tocar nada.
 
-![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)
+![Sin Python o Python 3.12+](https://img.shields.io/badge/Python-opcional-3776AB?logo=python&logoColor=white)
 ![Linux](https://img.shields.io/badge/Linux-listo-1E7B34)
 ![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-2B4C9B)
 ![macOS](https://img.shields.io/badge/macOS-soportado-555555)
-![Versión](https://img.shields.io/badge/versi%C3%B3n-0.5.0-A35F00)
+![Versión](https://img.shields.io/badge/versi%C3%B3n-0.6.0-A35F00)
+![Licencia MIT](https://img.shields.io/badge/licencia-MIT-1E7B34)
 
 ![Zipeadito en acción](docs/demo.gif)
 
@@ -47,9 +50,35 @@ preguntarte.**
 - **Avisa si tenés trabajo de git sin subir** (cambios sin commitear, commits sin pushear).
 - **Anota las versiones** de tus paquetes cuando un proyecto no tiene archivo de versiones.
 - **No toca carpetas del sistema** ni configuraciones con credenciales (como `~/.gradle`).
-- **Papelera primero**: lo que mandás a la papelera se recupera desde tu explorador de archivos.
+- **Papelera primero**: lo que mandás a la papelera se recupera desde tu explorador de archivos
+  (en Mac, con «Devolver»).
+- **Pausar no es cancelar**: frená un trabajo largo cuando quieras y seguí donde quedó.
 
 ## Instalación
+
+### La app, sin instalar Python
+
+Bajá el archivo de tu sistema desde la página de
+[releases](https://github.com/Facundo-Gauna/Zipeadito/releases), descomprimilo y abrilo:
+
+| Sistema | Archivo |
+|---|---|
+| Windows 10 / 11 | `Zipeadito-windows.zip` → `Zipeadito.exe` |
+| Mac con Apple Silicon (M1, M2…) | `Zipeadito-mac-apple-silicon.zip` → `Zipeadito.app` |
+| Mac con Intel | `Zipeadito-mac-intel.zip` → `Zipeadito.app` |
+| Linux | `Zipeadito-linux.tar.gz` → `zipeadito` |
+
+La app todavía no está firmada, así que la primera vez el sistema avisa:
+
+- **Windows**: en «Windows protegió tu PC», tocá **Más información → Ejecutar de todas formas**.
+- **macOS**: si dice que no puede verificar al desarrollador, andá a **Ajustes del Sistema →
+  Privacidad y seguridad** y tocá **Abrir igualmente**.
+
+La app trae todo lo de Python adentro (la ventana, la IA, Pillow y el llavero). Los programas
+externos como 7-Zip, rclone o ffmpeg se instalan desde **Programas**, igual que en la versión
+con Python.
+
+### Con Python (para usar también la terminal)
 
 Necesitás **Python 3.12 o más nuevo** (con 3.14 se puede comprimir en `.tar.zst` sin instalar nada extra).
 
@@ -104,12 +133,18 @@ inactivo, cómo elige el formato, qué garantiza antes de borrar, Drive, la IA y
 
 ## Estado
 
-Versión 0.5.0. Las pruebas automáticas pasan en Linux con Python 3.12, 3.13 y 3.14, incluida la
-interfaz gráfica. En Windows y macOS la instalación y las partes propias de cada sistema
-(papelera, notificaciones, llavero) se probaron simulando ese sistema, todavía no en una compu
+Versión 0.6.0. Las pruebas automáticas pasan en Linux con Python 3.12, 3.13 y 3.14, incluida la
+interfaz gráfica, y la app sin Python para Linux se armó y se probó. El repo trae listas las
+pruebas automáticas para Windows y macOS y el armado de sus apps con GitHub Actions
+([cómo activarlo](ci/LEEME.md)); hasta que corran ahí, las partes propias de esos sistemas
+(papelera, notificaciones, llavero, pausar) se probaron simulando el sistema, no en una compu
 real. Si algo falla, Zipeadito muestra el error sin borrar nada, y los reportes son bienvenidos
 en [Issues](https://github.com/Facundo-Gauna/Zipeadito/issues).
 
 ```bash
 python -m unittest discover -s tests -v   # correr las pruebas
 ```
+
+## Licencia
+
+[MIT](LICENSE). Podés usarlo, cambiarlo y compartirlo libremente.

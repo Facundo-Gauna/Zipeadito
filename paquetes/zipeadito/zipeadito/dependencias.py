@@ -219,6 +219,11 @@ def plan(reqs: list[Requisito], tiene_terminal: bool | None = None) -> tuple[lis
     componentes: list[Requisito] = []
     no: list[tuple[Requisito, str]] = []
     for r in reqs:
+        if plataforma.EMPAQUETADO and (r.componente or r.pip or r.clave == "tk"):
+            # La app sin Python ya trae sus partes de Python; no hay pip para agregar otras.
+            no.append((r, "La app no lo trae. Para usarlo, instalá la versión de Python de Zipeadito "
+                          "(el instalador del zip)."))
+            continue
         if r.componente:
             componentes.append(r)
         elif r.pip and (en_entorno_propio() or not (g and g in r.paquetes)):

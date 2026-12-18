@@ -4,11 +4,11 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "zipeadito-gui"
-version = "0.5.0"
+version = "0.6.0"
 description = "Interfaz gráfica de Zipeadito (Tkinter)"
 requires-python = ">=3.12"
 license = {text = "MIT"}
-dependencies = ["zipeadito>=0.5.0"]
+dependencies = ["zipeadito>=0.6.0"]
 
 [project.gui-scripts]
 zipeadito-gui = "zipeadito_gui:main"

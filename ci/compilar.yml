@@ -1,0 +1,97 @@
+name: Apps sin Python
+
+# Arma Zipeadito para Windows (.exe), macOS (.app, Apple Silicon e Intel) y Linux.
+# Corre a mano (Actions → Apps sin Python → Run workflow) o al subir una etiqueta v0.6.0, v0.7.0...
+# Con una etiqueta, además sube los archivos al release de esa versión (si no existe, lo crea como borrador).
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  compilar:
+    name: ${{ matrix.nombre }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            nombre: Windows
+            archivo: Zipeadito-windows.zip
+          - os: macos-latest
+            nombre: macOS Apple Silicon
+            archivo: Zipeadito-mac-apple-silicon.zip
+          - os: macos-15-intel
+            nombre: macOS Intel
+            archivo: Zipeadito-mac-intel.zip
+          - os: ubuntu-22.04
+            nombre: Linux
+            archivo: Zipeadito-linux.tar.gz
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"   # 3.14 trae zstd adentro: .tar.zst funciona sin instalar nada
+      - name: Tkinter (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y python3-tk xvfb
+      - name: Herramientas
+        run: python -m pip install pyinstaller Pillow keyring anthropic Send2Trash
+      - name: Armar la app
+        run: pyinstaller --noconfirm empaquetar/zipeadito.spec
+      - name: Probar la app (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          ./dist/zipeadito --version
+          ./dist/zipeadito escanear .
+          ./dist/zipeadito dependencias
+      - name: Probar la app (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          ./dist/Zipeadito.app/Contents/MacOS/Zipeadito --version
+          ./dist/Zipeadito.app/Contents/MacOS/Zipeadito escanear .
+      - name: Probar la app (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath dist\Zipeadito.exe -ArgumentList "escanear","." -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Zipeadito.exe terminó con $($p.ExitCode)" }
+      - name: Empaquetar (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Compress-Archive -Path dist\Zipeadito.exe -DestinationPath ${{ matrix.archivo }}
+      - name: Empaquetar (macOS)
+        if: runner.os == 'macOS'
+        run: ditto -c -k --keepParent dist/Zipeadito.app ${{ matrix.archivo }}
+      - name: Empaquetar (Linux)
+        if: runner.os == 'Linux'
+        run: tar -czf ${{ matrix.archivo }} -C dist zipeadito
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.archivo }}
+          path: ${{ matrix.archivo }}
+
+  publicar:
+    name: Subir al release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: compilar
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: apps
+          merge-multiple: true
+      - name: Subir los archivos
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || \
+            gh release create "$GITHUB_REF_NAME" --draft --title "Zipeadito ${GITHUB_REF_NAME#v}" --notes "Apps sin Python."
+          gh release upload "$GITHUB_REF_NAME" apps/* --clobber

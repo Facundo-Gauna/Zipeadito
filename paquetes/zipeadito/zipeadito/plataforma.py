@@ -10,6 +10,8 @@ ES_WINDOWS = sys.platform == "win32"
 ES_MAC = sys.platform == "darwin"
 ES_LINUX = sys.platform.startswith("linux")
 NOMBRE_SO = "Windows" if ES_WINDOWS else "macOS" if ES_MAC else "Linux"
+# True cuando corre como app sin Python (armada con PyInstaller): ahí no hay pip ni scripts .py.
+EMPAQUETADO = bool(getattr(sys, "frozen", False))
 CASA = os.path.expanduser("~")
 
 

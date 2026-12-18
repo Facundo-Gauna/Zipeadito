@@ -48,7 +48,10 @@ La interfaz está pensada para una sola cosa: **liberar espacio sin perder nada*
   de tu tope, 80% por defecto) y el interruptor **Modo prueba**, que viene prendido. Mientras está
   prendido se ve un cartel amarillo «NO SE CAMBIA NADA»; apagado, uno rojo «LOS CAMBIOS SON DE VERDAD».
 - **Abajo**: qué se está haciendo, el progreso (por ejemplo cuántas carpetas lleva revisadas),
-  **Detener** y **Ver registro**, que muestra la salida completa en una consola.
+  **Pausar** / **Seguir**, **Cancelar** y **Ver registro**, que muestra la salida completa en una
+  consola. **Pausar** frena el trabajo sin perder nada (también suspende tar, zstd, 7z o ffmpeg si
+  están corriendo) y **Seguir** continúa donde quedó. **Cancelar** pregunta antes y descarta lo
+  que estaba a medio hacer.
 
 Menú de la izquierda, en orden:
 
@@ -82,6 +85,19 @@ consola verde para el registro. Va sobre el tema «clam» de ttk, que existe en 
 macOS, así que se ve igual en los tres. Los colores de estado (bien, cuidado, mal) siempre van con
 un símbolo y una palabra, para que se entiendan sin distinguir colores.
 
+## Cambios en la 0.6
+
+- **Pausar y seguir**: un trabajo largo se puede frenar y retomar sin perder nada. El botón que
+  descarta ahora se llama **Cancelar** y pregunta antes.
+- **Papelera de Mac con «Devolver»**: Zipeadito le pide al Finder que mande las cosas a la
+  papelera, así se pueden devolver a su lugar con clic derecho → Devolver.
+- **Ajustes que respetan tus notas**: guardar desde la ventana mantiene los comentarios y el
+  orden de `config.toml`.
+- **App sin Python** para Windows, macOS y Linux (ver «Instalación»).
+- **Licencia MIT** y README también en inglés.
+- Pruebas automáticas y armado de las apps con GitHub Actions, listos para activar (ver
+  [ci/LEEME.md](../ci/LEEME.md)).
+
 ## Cambios en la 0.5
 
 - Las reglas piden el archivo que acompaña a cada carpeta (por ejemplo `node_modules` solo si hay
@@ -96,6 +112,22 @@ un símbolo y una palabra, para que se entiendan sin distinguir colores.
 - La estimación de cuánto libera comprimir es honesta: cuenta solo si se borra el original.
 
 ## Instalación
+
+### La app, sin Python
+
+En [releases](https://github.com/Facundo-Gauna/Zipeadito/releases) está la app lista para abrir:
+`Zipeadito.exe` (Windows), `Zipeadito.app` (Mac Apple Silicon o Intel) y `zipeadito` (Linux). Trae
+adentro la ventana, la IA, Pillow y el llavero; los programas externos (7-Zip, rclone, ffmpeg) se
+instalan desde **Programas**. Como todavía no está firmada:
+
+- **Windows**: en «Windows protegió tu PC», **Más información → Ejecutar de todas formas**.
+- **macOS**: si no la deja abrir, **Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente**.
+
+La app de Windows y la de Mac abren la ventana. Para la terminal, usá la versión con Python. La de
+Linux sirve para las dos cosas: sin nada abre la ventana, y con un comando (`./zipeadito escanear ~`)
+funciona como `zipeadito`.
+
+### Con Python
 
 Hace falta **Python 3.12 o más nuevo**. Con **3.14** se puede comprimir en `.tar.zst` sin
 instalar ningún programa extra (Python ya trae zstd), lo que viene bien en Windows y macOS.
@@ -395,7 +427,8 @@ que se va a enviar, y siempre pregunta antes de mandar. La IA solo sugiere: no m
 
 ## Configuración
 
-La crea `zipeadito config` y la pestaña **Ajustes** la guarda (deja una copia `.bak`):
+La crea `zipeadito config` y la pestaña **Ajustes** la guarda (deja una copia `.bak` y mantiene tus
+comentarios y el orden del archivo):
 
 - Linux: `~/.config/zipeadito/config.toml`
 - Windows: `%APPDATA%\zipeadito\config.toml`
@@ -439,14 +472,17 @@ Todo se probó en Linux (Ubuntu en una máquina de pruebas), con Python 3.12, 3.
 la interfaz gráfica en una pantalla virtual: escanear con progreso, calcular cuánto se puede
 liberar, borrar dependencias confirmando en una ventanita, comprimir y borrar el original,
 restaurar en todos los formatos, organizar y deshacer, subir y bajar con rclone, la página
-Programas y comprimir en `.tar.zst` solo con Python, como pasaría en Windows o macOS. Las pruebas
-automáticas pasan (ver «Pruebas»).
+Programas, pausar y seguir (con tar y otros programas suspendidos de verdad), guardar ajustes con
+comentarios y comprimir en `.tar.zst` solo con Python, como pasaría en Windows o macOS. La app sin
+Python de Linux se armó y se probó (ventana, escanear, comprimir y verificar en tar.zst, zip y 7z).
 
 Los planes de instalación de pacman, winget y Homebrew se probaron simulando cada sistema (se
 revisa el comando exacto que se correría), pero **no se corrieron en Arch, Windows ni Mac de
 verdad**, y tampoco el instalador en esos sistemas. Lo mismo vale para el Programador de tareas,
-launchd, las notificaciones, la papelera de reciclaje, el Llavero y el Administrador de
-credenciales. Si algo falla ahí, Zipeadito muestra el error sin borrar nada.
+launchd, las notificaciones, la papelera de reciclaje y la del Finder, el Llavero, el
+Administrador de credenciales y la pausa en Windows. Las apps de Windows y Mac las arma GitHub
+Actions: el flujo está listo en `ci/` y queda probado en esos sistemas cuando se activa (ver
+[ci/LEEME.md](../ci/LEEME.md)). Si algo falla, Zipeadito muestra el error sin borrar nada.
 
 ## Pruebas
 

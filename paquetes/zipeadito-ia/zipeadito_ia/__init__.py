@@ -17,7 +17,7 @@ import urllib.request
 from zipeadito.ia import MODELOS_DEFECTO
 from zipeadito_ia import claves  # noqa: E402  (re-exportado: zipeadito.ia.claves())
 
-__version__ = "0.5.0"
+__version__ = "0.6.0"
 PROVEEDORES = ("anthropic", "ollama", "comando")
 
 INSTRUCCIONES = """Sos un asistente que ayuda a ordenar el disco de un estudiante/programador.

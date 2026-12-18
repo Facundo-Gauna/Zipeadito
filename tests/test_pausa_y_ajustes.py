@@ -46,15 +46,12 @@ class Pausa(unittest.TestCase):
         h.join(5)
         self.assertEqual(len(pasos), 40)
 
-    @unittest.skipIf(sys.platform == "win32", "en Windows se suspende con NtSuspendProcess")
     def test_pausa_suspende_el_programa_y_sigue(self):
         d = tempfile.mkdtemp()
         cuenta = os.path.join(d, "cuenta")
         codigo = ("import time,sys\n"
-                  "n=0\n"
-                  "while n < 1000000:\n"
-                  "    n+=1\n"
-                  "    open(sys.argv[1],'w').write(str(n))\n"
+                  "for n in range(100000):\n"
+                  "    with open(sys.argv[1],'a') as f: f.write('x')\n"
                   "    time.sleep(0.01)\n")
         proc = subprocess.Popen([sys.executable, "-c", codigo, cuenta])
         caja = {}
@@ -69,9 +66,8 @@ class Pausa(unittest.TestCase):
 
         def leer():
             try:
-                with open(cuenta) as f:
-                    return int(f.read() or 0)
-            except (OSError, ValueError):
+                return os.path.getsize(cuenta)
+            except OSError:
                 return 0
         fin = time.time() + 5
         while leer() < 5 and time.time() < fin:
@@ -186,6 +182,33 @@ class PapeleraMac(unittest.TestCase):
         ns.assert_called_once()
         self.assertTrue(os.path.exists(destino))
         self.assertFalse(os.path.exists(self.archivo))
+
+
+class AppSinPython(unittest.TestCase):
+    """Cuando corre como app armada con PyInstaller no hay scripts .py ni pip."""
+
+    def test_aviso_de_disco_llama_a_la_app(self):
+        from zipeadito import vigilar
+        with mock.patch.object(plataforma, "EMPAQUETADO", True), \
+                mock.patch.object(vigilar.sys, "executable", "/apps/Zipeadito"), \
+                mock.patch.object(vigilar.os, "getuid", return_value=501, create=True):
+            for so in ("ES_WINDOWS", "ES_MAC", "ES_LINUX"):
+                banderas = {b: b == so for b in ("ES_WINDOWS", "ES_MAC", "ES_LINUX")}
+                with mock.patch.multiple(plataforma, **banderas):
+                    archivos, comandos = vigilar.plan_instalacion(80, ["/"], 6)
+                texto = " ".join(archivos.values()) + " ".join(" ".join(c) for c in comandos)
+                self.assertIn("/apps/Zipeadito", texto, so)
+                self.assertIn("vigilar", texto, so)
+                self.assertFalse(any(r.endswith((".py", ".pyw")) for r in archivos), so)
+                self.assertTrue(archivos, so)  # algo queda para saber que está activo
+
+    def test_programas_no_ofrece_pip(self):
+        from zipeadito import dependencias
+        reqs = [r for r in dependencias.requisitos() if r.pip or r.componente]
+        with mock.patch.object(plataforma, "EMPAQUETADO", True):
+            pasos, no = dependencias.plan(reqs, tiene_terminal=False)
+        self.assertEqual(pasos, [])
+        self.assertEqual({r.clave for r, _ in no}, {r.clave for r in reqs})
 
 
 @unittest.skipUnless(_hay_pantalla(), "sin Tkinter o sin pantalla")
