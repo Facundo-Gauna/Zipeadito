@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "zipeadito"
+version = "0.5.0"
+description = "Núcleo de Zipeadito: escanea, limpia dependencias, comprime cada proyecto y lo sube a Drive (Linux, Windows y macOS)"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.optional-dependencies]
+fotos = ["Pillow"]
+papelera = ["Send2Trash"]
+
+[project.scripts]
+zipeadito = "zipeadito.cli:main"
+
+[tool.setuptools]
+packages = ["zipeadito"]

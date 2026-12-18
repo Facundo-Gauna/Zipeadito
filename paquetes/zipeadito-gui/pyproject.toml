@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "zipeadito-gui"
+version = "0.5.0"
+description = "Interfaz gráfica de Zipeadito (Tkinter)"
+requires-python = ">=3.12"
+dependencies = ["zipeadito>=0.5.0"]
+
+[project.gui-scripts]
+zipeadito-gui = "zipeadito_gui:main"
+
+[tool.setuptools]
+packages = ["zipeadito_gui"]

@@ -1,0 +1,254 @@
+"""Utilidades: tamaños, fechas, preguntas interactivas y colores."""
+from __future__ import annotations
+
+import os
+import re
+import shutil
+import stat
+import sys
+import time
+
+_COLOR = bool(getattr(sys.stdout, "isatty", lambda: False)()) and os.environ.get("NO_COLOR") is None
+if _COLOR and sys.platform == "win32":
+    os.system("")  # activa los colores en la consola de Windows 10+
+
+
+def _c(code: str, txt: str) -> str:
+    return f"\033[{code}m{txt}\033[0m" if _COLOR else txt
+
+
+def negrita(t: str) -> str:
+    return _c("1", t)
+
+
+def verde(t: str) -> str:
+    return _c("32", t)
+
+
+def amarillo(t: str) -> str:
+    return _c("33", t)
+
+
+def rojo(t: str) -> str:
+    return _c("31", t)
+
+
+def gris(t: str) -> str:
+    return _c("90", t)
+
+
+def humano(n: float) -> str:
+    """Bytes a texto legible (1.2 GB)."""
+    for unidad in ("B", "KB", "MB", "GB", "TB"):
+        if abs(n) < 1024 or unidad == "TB":
+            return f"{n:.0f} {unidad}" if unidad == "B" else f"{n:.1f} {unidad}"
+        n /= 1024
+    return f"{n:.1f} TB"
+
+
+_UNIDADES = {"": 1, "b": 1, "k": 1024, "kb": 1024, "m": 1024**2, "mb": 1024**2,
+             "g": 1024**3, "gb": 1024**3, "t": 1024**4, "tb": 1024**4}
+
+
+def parse_tamano(s: str) -> int:
+    """'500M', '1.5G', '200mb' -> bytes."""
+    m = re.fullmatch(r"\s*([\d.]+)\s*([a-zA-Z]*)\s*", str(s))
+    if not m or m.group(2).lower() not in _UNIDADES:
+        raise ValueError(f"tamaño no válido: {s!r} (ejemplos: 500M, 2G)")
+    return int(float(m.group(1)) * _UNIDADES[m.group(2).lower()])
+
+
+_DIAS = {"d": 1, "s": 7, "w": 7, "m": 30, "a": 365, "y": 365}
+
+
+def parse_edad(s: str) -> float:
+    """'6m' (meses), '1a' (año), '30d', '2s' (semanas) -> segundos."""
+    m = re.fullmatch(r"\s*(\d+(?:\.\d+)?)\s*([dswmay]?)\s*", str(s).lower())
+    if not m:
+        raise ValueError(f"edad no válida: {s!r} (ejemplos: 30d, 6m, 1a)")
+    return float(m.group(1)) * _DIAS[m.group(2) or "d"] * 86400
+
+
+def edad_texto(s: str) -> str:
+    """'6m' -> '6 meses', '1a' -> '1 año', '30d' -> '30 días' (para mostrar, no para calcular)."""
+    m = re.fullmatch(r"\s*(\d+(?:\.\d+)?)\s*([dswmay]?)\s*", str(s).lower())
+    if not m:
+        return str(s)
+    n, u = m.group(1), m.group(2) or "d"
+    nombres = {"d": ("día", "días"), "s": ("semana", "semanas"), "w": ("semana", "semanas"),
+               "m": ("mes", "meses"), "a": ("año", "años"), "y": ("año", "años")}[u]
+    return f"{n} {nombres[0] if float(n) == 1 else nombres[1]}"
+
+
+def hace(ts: float | None) -> str:
+    """Timestamp -> 'hace 3 meses'."""
+    if not ts:
+        return "desconocido"
+    d = (time.time() - ts) / 86400
+    if d < 1:
+        return "hoy"
+    if d < 2:
+        return "ayer"
+    if d < 30:
+        return f"hace {int(d)} días"
+    if d < 365:
+        meses = int(d // 30)
+        return f"hace {meses} mes" + ("es" if meses != 1 else "")
+    anios = round(d / 365, 1)
+    if anios == int(anios):
+        return f"hace {int(anios)} año" + ("s" if anios != 1 else "")
+    return f"hace {anios:.1f} años".replace(".", ",")
+
+
+def tamano_en_disco(st: os.stat_result) -> int:
+    """Espacio real ocupado (bloques), no el tamaño aparente."""
+    bloques = getattr(st, "st_blocks", None)  # Windows no lo tiene
+    return bloques * 512 if bloques is not None else st.st_size
+
+def estado(e: os.DirEntry) -> os.stat_result:
+    """stat de una entrada sin seguir enlaces. En Windows, para carpetas pide el stat completo
+    (el de os.scandir trae el disco en 0) y trata las uniones (junctions) como enlaces."""
+    st = e.stat(follow_symlinks=False)
+    if sys.platform == "win32" and stat.S_ISDIR(st.st_mode):
+        if e.is_junction():
+            raise OSError("unión de Windows: no se sigue")
+        st = os.stat(e.path, follow_symlinks=False)
+    return st
+
+
+def dentro_de(ruta: str, carpeta: str) -> bool:
+    """True si `ruta` es `carpeta` o está adentro (respeta mayúsculas según el sistema)."""
+    r, c = os.path.normcase(os.path.normpath(ruta)), os.path.normcase(os.path.normpath(carpeta))
+    return r == c or r.startswith(c.rstrip(os.sep) + os.sep)
+
+
+def uso_disco(ruta: str) -> tuple[int, int, int]:
+    """(usado, total, libre) del disco donde está `ruta`. Funciona en Linux, Windows y Mac."""
+    u = shutil.disk_usage(ruta)
+    return u.used, u.total, u.free
+
+
+def es_terminal() -> bool:
+    return bool(getattr(sys.stdout, "isatty", lambda: False)())
+
+
+def correr_mostrando(cmd: list[str]) -> int:
+    """Corre un programa y muestra su salida con print(), así también aparece en la ventana
+    (la interfaz gráfica solo ve los print, no lo que un programa escribe directo en la consola)."""
+    import subprocess
+    if es_terminal():
+        return subprocess.run(cmd).returncode
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace",
+                            stdin=subprocess.DEVNULL)
+    try:
+        with proc.stdout:
+            for linea in proc.stdout:
+                linea = linea.rstrip()
+                if linea:
+                    print("  " + linea)
+    except BaseException:  # Detener en la ventana: no dejar el programa corriendo solo
+        proc.kill()
+        proc.wait()
+        raise
+    return proc.wait()
+
+
+def hay(programa: str) -> str | None:
+    from zipeadito.plataforma import buscar_programa
+    return buscar_programa(programa)
+
+
+_ANSI = re.compile(r"\033\[[0-9;]*m")
+
+
+def sin_colores(t: str) -> str:
+    return _ANSI.sub("", t)
+
+
+# La interfaz gráfica pone acá un objeto con si_no/opcion/texto que muestra ventanitas.
+INTERFAZ = None
+
+
+class Preguntas:
+    """Centraliza las confirmaciones para poder simular o automatizar (o mostrarlas en la ventana)."""
+
+    def __init__(self, simular: bool = False, asumir_si: bool = False):
+        self.simular = simular
+        self.asumir_si = asumir_si
+
+    def si_no(self, texto: str, defecto: bool = False) -> bool:
+        if self.asumir_si:
+            print(f"{texto} [s] (automático)")
+            return True
+        if INTERFAZ is not None:
+            r = bool(INTERFAZ.si_no(sin_colores(texto).strip(), defecto))
+            print(f"{texto} → {'sí' if r else 'no'}")
+            return r
+        sufijo = "[S/n]" if defecto else "[s/N]"
+        while True:
+            try:
+                r = input(f"{texto} {sufijo} ").strip().lower()
+            except EOFError:
+                print()
+                return False
+            if not r:
+                return defecto
+            if r in ("s", "si", "sí", "y", "yes"):
+                return True
+            if r in ("n", "no"):
+                return False
+            print("Respondé s o n.")
+
+    def opcion(self, texto: str, opciones: dict[str, str], defecto: str) -> str:
+        """opciones: {'b': 'borrar', 'm': 'mantener'} -> devuelve la tecla."""
+        if INTERFAZ is not None:
+            r = INTERFAZ.opcion(sin_colores(texto).strip(), opciones, defecto)
+            r = r if r in opciones else defecto
+            print(f"{texto} → {opciones[r]}")
+            return r
+        etiquetas = " / ".join(
+            f"[{k.upper() if k == defecto else k}] {v}" for k, v in opciones.items())
+        while True:
+            try:
+                r = input(f"{texto}\n  {etiquetas}: ").strip().lower()
+            except EOFError:
+                print()
+                return defecto
+            if not r:
+                return defecto
+            if r[:1] in opciones:
+                return r[:1]
+            print("Opción no válida.")
+
+    def texto(self, pregunta: str, defecto: str = "") -> str:
+        """Pide un texto corto (ej: un número). Enter o cancelar = defecto."""
+        if INTERFAZ is not None:
+            r = INTERFAZ.texto(sin_colores(pregunta).strip(), defecto)
+            return defecto if r is None else str(r).strip()
+        try:
+            return input(f"{pregunta} ").strip() or defecto
+        except EOFError:
+            print()
+            return defecto
+
+
+def tamano_carpeta(ruta: str) -> int:
+    """Espacio en disco de una carpeta (sin seguir enlaces). 0 si no existe."""
+    total = 0
+    pila = [ruta]
+    while pila:
+        actual = pila.pop()
+        try:
+            with os.scandir(actual) as it:
+                for e in it:
+                    try:
+                        st = estado(e)
+                    except OSError:
+                        continue
+                    if stat.S_ISDIR(st.st_mode):
+                        pila.append(e.path)
+                    else:
+                        total += tamano_en_disco(st)
+        except OSError:
+            pass
+    return total

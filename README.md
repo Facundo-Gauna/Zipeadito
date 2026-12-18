@@ -1,0 +1,494 @@
+# Zipeadito
+
+Herramienta para liberar espacio en **Linux, Windows y macOS** sin comprimir el disco entero:
+trabaja carpeta por carpeta, proyecto por proyecto. Tiene **interfaz gráfica** (`zipeadito-gui`)
+y también se usa desde la terminal (`zipeadito`). Las dos hacen lo mismo y preguntan lo mismo.
+Versión 0.5. Para instalar: `python instalar.py` (en Windows, doble clic en «Instalar en Windows.bat»).
+
+![Zipeadito: cuánto podés liberar](docs/capturas/1-analizar.png)
+
+> Antes se llamaba «compresor». Si ya lo usabas, la primera vez que abras Zipeadito copia tus
+> ajustes y la lista de lo que comprimiste, y sigue leyendo la clave de IA que habías guardado.
+
+Qué hace:
+
+1. **Escanea** tus carpetas (por ejemplo `~/Facundo`) y detecta proyectos (git, Node, Python,
+   Rust, Java, C/C++, .NET, PHP, Flutter y más) y hace cuánto no los tocás.
+2. **Limpia dependencias y builds regenerables** de los proyectos que no usás hace tiempo:
+   `node_modules`, `.venv`, `__pycache__`, `target`, `build`, `.next`, `.gradle`, `vendor`
+   y más de 40 casos. Antes de borrar te muestra la lista con tamaños y fechas y pregunta.
+3. **Revisa archivos grandes** uno por uno y te pregunta si los seguís necesitando
+   (dejarlo, borrarlo, mandarlo a la papelera o subirlo a Drive y borrarlo de acá).
+4. **Achica medios** solo si lo pedís: fotos (redimensiona y recomprime), videos
+   (los pasa a H.265) y audio WAV/AIFF (a FLAC, sin pérdida).
+5. **Comprime cada proyecto por separado** eligiendo el formato según el contenido y
+   **verifica** el comprimido antes de ofrecerte borrar el original.
+6. **Sube a Google Drive** con rclone, sin duplicar lo que ya está subido.
+7. **Restaura** lo que comprimiste al lugar donde estaba, bajándolo de Drive si hace falta.
+8. **Te avisa de trabajo de git sin subir** (cambios sin commitear, commits sin pushear,
+   repos sin remoto) antes de comprimir o borrar un proyecto.
+9. **Reorganiza carpetas** por nombre parecido (TP1, TP2, tp-final → `TP/`), por tipo de
+   proyecto o según la IA, mostrando el plan antes y con un comando para deshacer.
+10. **Busca archivos repetidos** y deja una copia (o los convierte en enlaces duros).
+11. **Vacía cachés del sistema**: npm, pnpm, yarn, pip, uv, cargo, Go, Gradle, Maven y Docker
+    en los tres sistemas, más pacman, AUR, journal y Flatpak en Linux, Temporales y Papelera
+    de reciclaje en Windows, y Homebrew, Xcode y CocoaPods en macOS.
+12. **Te avisa cuando el disco pasa el 80%** (o el tope que elijas) con una notificación,
+    y te sugiere qué limpiar. Este aviso nunca borra nada.
+13. **IA opcional** (apagada por defecto) para clasificar proyectos y sugerir qué hacer
+    con cada uno: Ollama local, la API de Anthropic o un programa tuyo.
+
+Nada se borra ni se modifica sin preguntarte, y todos los comandos que cambian algo
+tienen `--simular` para ver primero qué pasaría.
+
+## ¿No existe ya algo así?
+
+Hay piezas sueltas, y conviene conocerlas:
+
+- `kondo` y `npkill`: borran `node_modules`, `target` y similares. No comprimen ni suben.
+- `ncdu`, `dust`, `gdu`: muestran qué ocupa espacio. No hacen nada más.
+- `rclone`: sincroniza con Drive. Zipeadito lo usa por debajo.
+- `fdupes`, `rmlint`: buscan duplicados. `paccache`: limpia la caché de pacman.
+
+Zipeadito junta todo eso en un solo flujo y agrega la compresión verificada por proyecto.
+
+## Cómo está armado
+
+Zipeadito son tres paquetes que se instalan por separado, en la carpeta `paquetes/`:
+
+| Paquete | Qué es | ¿Hace falta? |
+|---|---|---|
+| `zipeadito` | El núcleo: escanear, limpiar, comprimir, subir, organizar, avisar. Trae el comando `zipeadito`. | Sí |
+| `zipeadito-gui` | La ventana (`zipeadito-gui`). Usa el núcleo para todo, así que pregunta lo mismo que la terminal. | Opcional |
+| `zipeadito-ia` | Los conectores de IA (Anthropic, Ollama o un programa tuyo) y la clave en el llavero. | Opcional |
+
+**Sin IA funciona todo**: limpiar, comprimir, subir, restaurar, organizar por nombre parecido o por
+tipo de proyecto, duplicados, cachés y el aviso de disco. Con IA además clasifica cada proyecto,
+sugiere qué hacer con él y propone cómo reorganizar las carpetas por tema o contenido.
+
+Aparte están los programas del sistema que Zipeadito usa si los tenés (7-Zip, rclone, zstd, git,
+ffmpeg, Pillow, Tkinter…). La página **Dependencias** de la ventana, o `zipeadito dependencias`,
+muestra cuáles faltan en tu compu y los instala con el gestor de tu sistema, siempre mostrando
+el comando y preguntando antes.
+
+## Interfaz gráfica
+
+```bash
+zipeadito-gui        # o: zipeadito gui
+```
+
+La interfaz está pensada para una sola cosa: **liberar espacio sin perder nada**, en cuatro pasos.
+| | |
+|---|---|
+| ![Liberar](docs/capturas/2-liberar.png) | ![Comprimir](docs/capturas/3-comprimir.png) |
+| ![Ordenar](docs/capturas/4-ordenar.png) | ![Pregunta antes de borrar](docs/capturas/6-pregunta-antes-de-borrar.png) |
+
+- **Arriba, siempre**: el disco del sistema (porcentaje, cuánto queda libre y una barra con la marca
+  de tu tope, 80% por defecto) y el interruptor **Modo prueba**, que viene prendido. Mientras está
+  prendido se ve un cartel amarillo «NO SE CAMBIA NADA»; apagado, uno rojo «LOS CAMBIOS SON DE VERDAD».
+- **Abajo**: qué se está haciendo, el progreso (por ejemplo cuántas carpetas lleva revisadas),
+  **Detener** y **Ver registro**, que muestra la salida completa en una consola.
+
+Menú de la izquierda, en orden:
+
+1. **Analizar**: tus discos y, para la carpeta elegida, **qué podés liberar**, con un número grande
+   («≈ 3,2 GB») y una fila por idea: dependencias de proyectos sin usar, comprimir proyectos sin
+   usar y borrar el original, archivos grandes y cachés. Cada fila tiene su botón y al final dice
+   cómo quedaría el disco. Más abajo, el estado de Drive, la IA, el aviso y los programas.
+2. **Liberar**: pestañas Dependencias (con «Antes de borrar» cuando falta el archivo de versiones),
+   Archivos grandes (papelera, Drive o borrar para siempre), Cachés, Repetidos y Fotos y videos.
+3. **Comprimir**: avisa que comprimir solo libera espacio si después se borra la carpeta original,
+   y por eso **«Ofrecer borrar el original»** viene marcado (igual pregunta antes de borrar). Abajo,
+   lo ya comprimido con **Restaurar**.
+4. **Ordenar**: por nombre parecido, por tipo o con IA. Muestra el plan, en modo prueba no mueve
+   nada y tiene **Deshacer**.
+
+Herramientas: **Google Drive**, **IA** (proveedor, modelo, clave en el llavero del sistema y
+**Probar conexión**), **Aviso de disco**, **Programas** (qué falta y cómo instalarlo; antes de
+instalar muestra el comando exacto y pregunta) y **Ajustes**.
+
+Cada pregunta que en la terminal sería «¿Borrar? [s/N]» acá aparece como una ventanita propia; las
+que borran algo llevan un ícono de cuidado y el botón por defecto es siempre el que no cambia nada.
+
+### Diseño
+
+No existe una librería de temas retro para Tk (ttkbootstrap, sv-ttk o Azure son modernos), y una
+interfaz web con 98.css o system.css obligaría a levantar un servidor local con todo lo que eso
+implica. Por eso el tema es propio (`zipeadito_gui/tema.py`), inspirado en el Mac OS clásico
+«Platinum», las mismas ideas que usa system.css: biseles dibujados píxel por píxel, barras de
+título rayadas, íconos de 16×16 hechos a mano, letra monoespaciada para títulos y números y una
+consola verde para el registro. Va sobre el tema «clam» de ttk, que existe en Linux, Windows y
+macOS, así que se ve igual en los tres. Los colores de estado (bien, cuidado, mal) siempre van con
+un símbolo y una palabra, para que se entiendan sin distinguir colores.
+
+## Cambios en la 0.5
+
+- Las reglas piden el archivo que acompaña a cada carpeta (por ejemplo `node_modules` solo si hay
+  `package.json`); así `~/.gradle`, que guarda credenciales, ya no aparece como borrable.
+- Si un proyecto no tiene archivo de versiones, antes de borrar se guarda la lista de paquetes.
+- Se saltean las carpetas del sistema y los escaneos muestran progreso.
+- En Linux la papelera es la de cada disco, como hace el explorador de archivos.
+- Limpiar cachés usa la ventanita de contraseña del sistema en vez de quedarse esperando un `sudo`.
+- **Detener** corta de verdad tar, zstd, 7z y rclone.
+- La interfaz muestra la salida de rclone y de las cachés, y encuentra los programas en Windows.
+- Las fechas se leen bien («hace 1 año», «hace 1,5 años»).
+- La estimación de cuánto libera comprimir es honesta: cuenta solo si se borra el original.
+
+## Instalación
+
+Hace falta **Python 3.12 o más nuevo**. Con **3.14** se puede comprimir en `.tar.zst` sin
+instalar ningún programa extra (Python ya trae zstd), lo que viene bien en Windows y macOS.
+
+El instalador pregunta qué partes querés (núcleo siempre; ventana e IA opcionales), usa
+**pipx** para que Zipeadito quede en su propio entorno sin tocar el Python del sistema, muestra
+cada comando antes de correrlo y al final revisa qué programas faltan.
+
+### Arch Linux
+
+```bash
+sudo pacman -S --needed python tk      # tk solo si querés la ventana
+python instalar.py
+```
+
+Si no tenés pipx, el instalador ofrece instalarlo con `sudo pacman -S python-pipx`. Las
+dependencias del sistema las instala con pacman (te pide la contraseña con sudo, o con una
+ventanita si lo hacés desde la interfaz).
+
+### Windows 10/11
+
+1. Instalá Python 3.14 desde python.org (dejá marcado «tcl/tk» y «Add python.exe to PATH»).
+2. Doble clic en **«Instalar en Windows.bat»**.
+
+Las dependencias se instalan con **winget** (7-Zip, rclone, ffmpeg, git, Ollama). winget acepta
+las condiciones de uso de cada programa; Zipeadito te lo avisa antes de que digas que sí. El
+Explorador de Windows 11 abre los `.tar.zst` directamente; para Windows 10 usá 7-Zip o comprimí
+con «Fácil de abrir en Windows (7z)».
+
+### macOS
+
+Instalá Python 3.14 desde python.org (trae Tkinter y zstd) o con Homebrew
+(`brew install python python-tk`), y después doble clic en **«Instalar en Mac.command»**
+(o `python3 instalar.py`). Las dependencias se instalan con Homebrew. Para que Zipeadito pueda
+leer Documentos, Escritorio o Descargas, macOS te va a pedir permiso la primera vez.
+
+### Agregar o quitar partes después
+
+```bash
+zipeadito dependencias              # qué hay y qué falta
+zipeadito dependencias --instalar   # pregunta por cada cosa y muestra los comandos antes
+```
+
+O desde la página **Dependencias**. Para agregar la IA a mano:
+`pipx inject zipeadito paquetes/zipeadito-ia` (y `anthropic` o `keyring` si los querés).
+
+Sin instalar nada, también funciona desde esta carpeta:
+
+```bash
+PYTHONPATH=paquetes/zipeadito:paquetes/zipeadito-gui:paquetes/zipeadito-ia python -m zipeadito --help
+```
+
+### Conectar Google Drive (una sola vez)
+
+Desde la interfaz: pestaña **Google Drive** → **Conectar una cuenta de Google**. Desde la terminal:
+
+```bash
+rclone config
+#  n  (nuevo remoto) → nombre: gdrive → tipo: drive → Enter en todo lo demás
+#  y  (autorizar en el navegador) → elegís tu cuenta de Google
+```
+
+Después poné `remoto = "gdrive"` en la sección `[drive]` de la configuración
+o pasalo con `--remoto gdrive`. Los archivos quedan en la carpeta `Zipeadito/` de tu Drive,
+respetando la estructura de carpetas (por ejemplo `Zipeadito/facultad/proyectos/TP1.tar.zst`).
+
+## Uso
+
+Lo más simple es el asistente, que va paso a paso y pregunta en cada uno:
+
+```bash
+zipeadito todo ~/Facundo --simular   # primero, solo para ver
+zipeadito todo ~/Facundo
+```
+
+O cada parte por separado:
+
+```bash
+# 1. Ver qué ocupa espacio (no toca nada)
+zipeadito escanear ~/Facundo
+zipeadito escanear ~/Facundo --estimar            # además estima cuánto achicaría comprimir
+
+# 2. Borrar dependencias de proyectos sin cambios hace más de 6 meses
+zipeadito limpiar ~/Facundo --simular
+zipeadito limpiar ~/Facundo
+zipeadito limpiar ~/Facundo --sin-uso 1a          # solo los de hace más de un año
+zipeadito limpiar ~/Facundo --tipo cache          # solo cachés (__pycache__, .pytest_cache…)
+
+# 3. Revisar archivos de más de 1 GB
+zipeadito grandes ~ --grande 1G --remoto gdrive
+
+# 4. Fotos, videos y audio (solo lo que nombres)
+zipeadito medios ~/Facundo/fotos --imagenes --simular
+zipeadito medios ~/Facundo/fotos --imagenes --lado 1920 --calidad 80
+zipeadito medios ~/Videos --videos --crf 30
+zipeadito medios ~/Facundo --audio
+
+# 5. Comprimir proyectos inactivos (cada uno en su propio archivo)
+zipeadito comprimir ~/Facundo/facultad --simular
+zipeadito comprimir ~/Facundo/facultad --borrar-original --subir
+zipeadito comprimir ~/Facundo/facultad/proyectos/TP1     # uno solo, aunque esté activo
+zipeadito comprimir ~/Facundo/ideas --carpetas           # cada subcarpeta, sea proyecto o no
+zipeadito comprimir ~/Facundo --destino ~/Archivados     # dejar los comprimidos en otro lado
+
+# 6. Subir archivos sueltos a Drive
+zipeadito subir TP1.tar.zst --remoto gdrive --subcarpeta facultad
+
+# 7. Ver lo que comprimiste y volver a tenerlo donde estaba
+zipeadito archivados                       # lista: carpeta original, si está local o en Drive
+zipeadito restaurar TP1                    # lo baja de Drive si hace falta y lo deja donde estaba
+zipeadito restaurar TP1.tar.zst            # desde un archivo local
+zipeadito restaurar gdrive:Zipeadito/facultad/TP1.tar.zst --en ~/Facundo/facultad
+
+# 8. Reorganizar carpetas (muestra el plan y pregunta antes de mover)
+zipeadito organizar ~/Facundo/facultad --simular            # TP1, TP2, tp-final → TP/
+zipeadito organizar ~/Facundo/proyectos --por tipo          # python/, web-js/, rust/…
+zipeadito organizar ~/Facundo --por ia --proveedor ollama   # según lo que sugiera la IA
+zipeadito organizar ~/Facundo --exportar plan.json --simular   # guardar el plan, editarlo…
+zipeadito organizar ~/Facundo --plan plan.json                 # …y aplicarlo
+zipeadito deshacer                                          # vuelve atrás la última reorganización
+
+# 9. Archivos repetidos de 1 MB o más
+zipeadito duplicados ~/Facundo --simular
+zipeadito duplicados ~ --min 50M
+
+# 10. Cachés del sistema (pregunta por cada una; las de pacman y el journal piden tu contraseña)
+zipeadito caches --simular
+zipeadito caches
+
+# 11. Aviso de disco lleno (nunca borra)
+zipeadito vigilar                          # revisa / y ~ ahora mismo contra el tope (80%)
+zipeadito vigilar --instalar               # que revise solo cada 6 h y avise con una notificación
+zipeadito vigilar --instalar --tope 75 --cada 12
+zipeadito vigilar --desinstalar
+
+# 12. Pedirle sugerencias a una IA
+zipeadito ia ~/Facundo --proveedor ollama --mostrar
+```
+
+Las edades se escriben como `30d`, `2s` (semanas), `6m` (meses) o `1a` (años), y los tamaños
+como `500M` o `2G`. `zipeadito COMANDO --help` muestra todas las opciones.
+
+### Cómo decide si un proyecto está "inactivo"
+
+Usa la fecha del último cambio en tu código y en git (`.git/HEAD`, `.git/index`), sin contar
+las dependencias. También muestra cuándo se leyeron por última vez las dependencias (fecha de
+acceso), que en Arch funciona porque el disco se monta con `relatime` por defecto. Si lo montaste
+con `noatime`, te avisa y usa solo la fecha de cambios.
+
+### Cómo elige el formato de compresión
+
+| Contenido | Formato | Por qué |
+| --- | --- | --- |
+| Mayormente código y texto | `.tar.zst` nivel 19 | Comprime casi tanto como 7z, descomprime muchísimo más rápido y guarda permisos, enlaces y carpetas vacías de Linux |
+| 80% o más ya comprimido (jpg, mp4, zip, pdf…) | `.tar.zst` nivel 3 | Volver a comprimir no ahorra casi nada; solo empaqueta rápido |
+| Querés abrirlo en Windows (`--windows`) | `.7z` | 7-Zip lo abre en Windows sin problemas |
+| Lo elegís vos | `--formato` (tar.zst, 7z, zip, tar.xz o tar) y `--nivel` (rapido, normal, alto o maximo) | Para casos especiales |
+
+Por defecto **las dependencias quedan afuera del comprimido** (se reinstalan con
+`npm install`, `pip install -r requirements.txt`, etc.). Usá `--con-dependencias` si las
+querés adentro. `.git` sí entra, así no perdés el historial.
+
+Si el comprimido sale más grande que el original (pasa con carpetas mínimas), lo descarta.
+
+### Qué garantiza antes de ofrecerte borrar algo
+
+- El comprimido se escribe primero como `.nombre.partial` y solo toma su nombre final
+  después de verificarlo. Si algo falla o cancelás con Ctrl+C, el parcial se borra.
+- Verificación: en `.tar.*` relee el archivo y compara el contenido de cada archivo con el
+  original (SHA-256). En `.7z` y `.zip` corre la prueba interna de integridad y compara
+  nombres y tamaños.
+- La subida a Drive se comprueba con `rclone check` (tamaño y hash).
+- Nunca sigue enlaces simbólicos ni entra a otros discos montados.
+- Se niega a borrar `/`, `/home`, `/usr` y tu carpeta personal entera.
+- No pisa archivos que ya existen.
+- Cada cambio real queda anotado en `~/.local/state/zipeadito/registro.log`.
+
+### Git: no perder trabajo que solo está en tu compu
+
+Antes de comprimir un proyecto (y otra vez antes de ofrecer borrar el original) revisa cada
+repo de git que hay adentro y te avisa si tiene archivos sin commitear, commits sin pushear,
+ramas que nunca se subieron, stashes guardados o si directamente no tiene remoto. En ese caso
+la pregunta "¿Comprimir igual?" viene con **no** por defecto. `zipeadito escanear` también lo
+muestra al lado de cada proyecto inactivo. La revisión no modifica el repo (usa
+`git --no-optional-locks`, así no cambia ni la fecha de `.git/index`).
+
+### Reorganizar carpetas sin miedo
+
+- Primero muestra el plan completo (qué carpeta va adónde y por qué).
+- Descarta cualquier movimiento que pisaría algo que ya existe, que saldría de la carpeta
+  que indicaste, que movería una carpeta adentro de sí misma o que cruzaría a otro disco.
+- Mueve con `rename` (instantáneo, no copia nada) y anota cada movimiento apenas lo hace en
+  `~/.local/state/zipeadito/movimientos/`. `zipeadito deshacer` lee ese registro, devuelve
+  todo a su lugar y borra las carpetas nuevas que quedaron vacías.
+- Avisa si mover rompería algo: un `.venv` de Python o una caché de CMake guardan la ruta
+  absoluta, así que después de moverlos conviene recrearlos.
+
+### Duplicados
+
+Compara primero por tamaño, después por el comienzo del archivo y recién al final por el
+contenido completo (BLAKE2), así que es rápido. Ignora `node_modules`, `.venv` y similares.
+Por cada grupo podés dejar todo, borrar las copias (elegís cuál conservar) o reemplazarlas
+por **enlaces duros**: cada archivo sigue en su carpeta pero ocupan una sola vez el disco.
+Ojo: con enlaces duros, si editás uno cambian todos. Antes de actuar vuelve a comprobar que
+siguen siendo iguales.
+
+### Cachés
+
+| Caché | Cómo se limpia |
+| --- | --- |
+| npm, pnpm, yarn, pip, uv, Go | su propio comando de limpieza (en los tres sistemas) |
+| cargo, Gradle, Maven | borra el contenido de la caché (se vuelve a bajar al compilar) |
+| Docker | `docker system prune -f` (no toca contenedores en marcha ni volúmenes) |
+| **Linux** pacman | `sudo paccache -rk1` (deja la última versión; instalá `pacman-contrib`) o `sudo pacman -Sc` |
+| yay / paru | borra las compilaciones guardadas en `~/.cache` |
+| journal | `sudo journalctl --vacuum-size=200M` |
+| miniaturas, papelera | borra su contenido |
+| Flatpak | `flatpak uninstall --unused` |
+| **Windows** Temporales | borra el contenido de `%TEMP%` (lo que esté en uso se saltea) |
+| Papelera de reciclaje | `Clear-RecycleBin` |
+| **macOS** Homebrew | `brew cleanup -s` |
+| Xcode | DerivedData y simuladores que ya no sirven (`xcrun simctl delete unavailable`) |
+| CocoaPods, Papelera | borra su contenido |
+
+En Linux, las que necesitan permisos de administrador piden tu contraseña (con `sudo` en la
+terminal o con la ventana de `pkexec` desde la interfaz).
+
+Solo aparece lo que tenés instalado y ocupa algo, y pregunta por cada una.
+
+### Aviso al 80%
+
+`zipeadito vigilar` mira el disco del sistema (`/` o `C:\`) y tu carpeta personal (si son el
+mismo disco, lo cuenta una vez). Si pasan el tope te dice cuánto hay que liberar para bajar y
+qué podrías limpiar. Con `--instalar` (o **Activar** en la interfaz) queda revisando solo,
+cada 6 horas, sin permisos de administrador:
+
+- **Linux**: temporizador de systemd de tu usuario (`~/.config/systemd/user/zipeadito-vigilar.*`)
+  y notificación con `notify-send` (viene con `libnotify`).
+- **Windows**: una tarea del Programador de tareas llamada `zipeadito-vigilar` y una
+  notificación de Windows.
+- **macOS**: un LaunchAgent (`~/Library/LaunchAgents/com.zipeadito.vigilar.plist`) y una
+  notificación del sistema.
+
+Te muestra lo que va a crear antes de hacerlo. **Nunca borra nada**: solo avisa.
+
+### Lo que sí no se puede deshacer
+
+- Borrar dependencias (se pueden reinstalar, pero tarda).
+- Achicar fotos y videos: es con pérdida. Por eso pide confirmación por grupo y
+  por defecto no toca nada dentro de proyectos (`--incluir-proyectos` para incluirlos).
+- La opción "mandar a la papelera" no libera espacio hasta que vacíes la papelera.
+- Borrar copias repetidas y vaciar cachés (las cachés se vuelven a llenar solas cuando
+  hacen falta).
+
+## Google Drive: cómo no gastar espacio de más
+
+- Si subís **la misma carpeta otra vez desde la web de Drive**, se crea una copia nueva y
+  ocupa el doble.
+- **rclone no duplica**: si el archivo ya está igual en Drive, no lo vuelve a subir. Si cambió,
+  reemplaza el anterior.
+- Cuando un archivo se reemplaza, Drive guarda la versión anterior un tiempo (unos 30 días)
+  y esa versión también cuenta en tu espacio. Lo mismo la papelera de Drive hasta que se vacíe.
+- Por eso conviene comprimir y subir **solo proyectos que ya no tocás**: el comprimido de un
+  proyecto vivo cambia cada vez y deja versiones viejas ocupando lugar.
+
+## IA opcional
+
+Apagada por defecto. Se configura en `[ia]` o con `--proveedor`:
+
+- `ollama`: corre en tu compu, nada sale de tu máquina (`ollama pull llama3.2`).
+- `anthropic`: usa el SDK oficial. Tiene costo por uso.
+
+Los conectores son el paquete `zipeadito-ia`: se agregan desde la página **Dependencias**, con
+`zipeadito dependencias --instalar` o eligiendo la IA en el instalador. Sin ellos, Zipeadito
+funciona igual y la opción «Lo que sugiera la IA» de Organizar aparece desactivada.
+- `comando`: cualquier programa tuyo que reciba JSON por stdin y devuelva JSON por stdout.
+
+### La clave de API
+
+```bash
+zipeadito ia --clave          # la pide sin mostrarla y la guarda
+zipeadito ia --probar         # prueba la conexión sin mandar tus datos
+zipeadito ia --borrar-clave
+```
+
+O desde la pestaña **IA** de la interfaz. La clave se guarda en el llavero del sistema
+(Administrador de credenciales en Windows, Llavero en macOS, GNOME Keyring o KWallet en Linux;
+hace falta el paquete `keyring`). Si no hay llavero, solo con tu permiso se guarda en un
+archivo que únicamente tu usuario puede leer. La variable `ANTHROPIC_API_KEY`, si existe,
+tiene prioridad. La clave nunca se escribe en la configuración ni en el registro de cambios.
+
+### Qué se envía
+
+Por defecto solo se mandan nombres de carpetas, tipos, tamaños, fechas y extensiones.
+Con `--contenido` también el comienzo de cada README. Con `--mostrar` ves exactamente lo
+que se va a enviar, y siempre pregunta antes de mandar. La IA solo sugiere: no mueve ni borra nada.
+
+## Configuración
+
+La crea `zipeadito config` y la pestaña **Ajustes** la guarda (deja una copia `.bak`):
+
+- Linux: `~/.config/zipeadito/config.toml`
+- Windows: `%APPDATA%\zipeadito\config.toml`
+- macOS: `~/Library/Application Support/zipeadito/config.toml`
+
+`zipeadito config` muestra la ruta exacta en tu compu.
+
+```toml
+sin_uso = "6m"
+grande = "500M"
+formato = "auto"
+nivel = "alto"
+excluir = ["~/Facundo/no-tocar"]
+
+[drive]
+remoto = "gdrive"
+carpeta = "Zipeadito"
+
+[medios]
+lado_maximo = 2560
+calidad_jpeg = 85
+crf_video = 28
+codec_video = "libx265"
+
+[ia]
+proveedor = "ninguno"
+
+[vigilar]
+tope = 80
+rutas = ["/", "~"]
+cada_horas = 6
+```
+
+Lo que comprimís queda anotado en `archivados.json` (en `~/.local/state/zipeadito/`, en
+`%LOCALAPPDATA%\zipeadito\` o en `~/Library/Application Support/zipeadito/estado/`); de ahí sale
+`zipeadito archivados` y `zipeadito restaurar NOMBRE`.
+
+## Qué se probó y en qué sistema
+
+Todo se probó en Linux (Ubuntu en una máquina de pruebas), con Python 3.12, 3.13 y 3.14, incluida
+la interfaz gráfica en una pantalla virtual: escanear con progreso, calcular cuánto se puede
+liberar, borrar dependencias confirmando en una ventanita, comprimir y borrar el original,
+restaurar en todos los formatos, organizar y deshacer, subir y bajar con rclone, la página
+Programas y comprimir en `.tar.zst` solo con Python, como pasaría en Windows o macOS. Las pruebas
+automáticas pasan (ver «Pruebas»).
+
+Los planes de instalación de pacman, winget y Homebrew se probaron simulando cada sistema (se
+revisa el comando exacto que se correría), pero **no se corrieron en Arch, Windows ni Mac de
+verdad**, y tampoco el instalador en esos sistemas. Lo mismo vale para el Programador de tareas,
+launchd, las notificaciones, la papelera de reciclaje, el Llavero y el Administrador de
+credenciales. Si algo falla ahí, Zipeadito muestra el error sin borrar nada.
+
+## Pruebas
+
+```bash
+python -m unittest discover -s tests -v
+```
