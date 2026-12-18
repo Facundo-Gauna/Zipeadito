@@ -85,36 +85,9 @@ consola verde para el registro. Va sobre el tema «clam» de ttk, que existe en 
 macOS, así que se ve igual en los tres. Los colores de estado (bien, cuidado, mal) siempre van con
 un símbolo y una palabra, para que se entiendan sin distinguir colores.
 
-## Cambios en la 0.6
+## Cambios
 
-- **Pausar y seguir**: un trabajo largo se puede frenar y retomar sin perder nada. El botón que
-  descarta ahora se llama **Cancelar** y pregunta antes.
-- **Papelera de Mac con «Devolver»**: Zipeadito le pide al Finder que mande las cosas a la
-  papelera, así se pueden devolver a su lugar con clic derecho → Devolver.
-- **Ajustes que respetan tus notas**: guardar desde la ventana mantiene los comentarios y el
-  orden de `config.toml`.
-- **App sin Python** para Windows, macOS y Linux (ver «Instalación»).
-- **Licencia MIT** y README también en inglés.
-- Pruebas automáticas y armado de las apps con GitHub Actions, listos para activar (ver
-  [ci/LEEME.md](../ci/LEEME.md)).
-- Arreglos de una revisión completa desde cero: el instalador ya no falla al elegir la IA; las
-  fotos de celular que venían giradas no quedan de costado al achicarlas; los videos `.mov` con
-  audio sin comprimir quedan con un audio que suena en cualquier reproductor; en Windows no se
-  confunde el programa `convert` del sistema con ImageMagick; y una carpeta restaurada deja de
-  figurar como «borrada» en la lista de comprimidos.
-
-## Cambios en la 0.5
-
-- Las reglas piden el archivo que acompaña a cada carpeta (por ejemplo `node_modules` solo si hay
-  `package.json`); así `~/.gradle`, que guarda credenciales, ya no aparece como borrable.
-- Si un proyecto no tiene archivo de versiones, antes de borrar se guarda la lista de paquetes.
-- Se saltean las carpetas del sistema y los escaneos muestran progreso.
-- En Linux la papelera es la de cada disco, como hace el explorador de archivos.
-- Limpiar cachés usa la ventanita de contraseña del sistema en vez de quedarse esperando un `sudo`.
-- **Detener** corta de verdad tar, zstd, 7z y rclone.
-- La interfaz muestra la salida de rclone y de las cachés, y encuentra los programas en Windows.
-- Las fechas se leen bien («hace 1 año», «hace 1,5 años»).
-- La estimación de cuánto libera comprimir es honesta: cuenta solo si se borra el original.
+La lista de cambios de cada versión está en [CHANGELOG.md](../CHANGELOG.md).
 
 ## Instalación
 

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "zipeadito-ia"
-version = "0.6.0"
+dynamic = ["version"]
 description = "Conectores de IA para Zipeadito: Anthropic, Ollama o un programa propio"
 requires-python = ">=3.12"
 license = {text = "MIT"}
@@ -16,3 +16,6 @@ llavero = ["keyring"]
 
 [tool.setuptools]
 packages = ["zipeadito_ia"]
+
+[tool.setuptools.dynamic]
+version = {attr = "zipeadito_ia.__version__"}

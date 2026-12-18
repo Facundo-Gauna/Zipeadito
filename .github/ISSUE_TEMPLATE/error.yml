@@ -1,0 +1,40 @@
+name: Algo no funciona
+description: Contá un error para que lo arreglemos
+labels: ["error"]
+body:
+  - type: markdown
+    attributes:
+      value: "Gracias por avisar. Si es un problema de seguridad, no lo cuentes acá: seguí SECURITY.md."
+  - type: textarea
+    id: que
+    attributes:
+      label: Qué pasó
+      description: Qué hiciste, qué esperabas y qué pasó en cambio.
+    validations:
+      required: true
+  - type: dropdown
+    id: sistema
+    attributes:
+      label: Sistema
+      options: [Linux, Windows, macOS]
+    validations:
+      required: true
+  - type: dropdown
+    id: instalacion
+    attributes:
+      label: Cómo lo instalaste
+      options: ["App sin Python", "Instalador con Python", "pipx o pip a mano"]
+    validations:
+      required: true
+  - type: textarea
+    id: version
+    attributes:
+      label: Versión y programas
+      description: Pegá la salida de `zipeadito --version` y de `zipeadito dependencias`.
+      render: text
+  - type: textarea
+    id: registro
+    attributes:
+      label: Registro
+      description: Lo que mostró la terminal o el panel Registro de la ventana (podés tapar rutas privadas).
+      render: text

@@ -1,0 +1,21 @@
+name: Tengo una idea
+description: Proponé algo nuevo o una mejora
+labels: ["idea"]
+body:
+  - type: textarea
+    id: problema
+    attributes:
+      label: Qué te gustaría poder hacer
+      description: Contá el problema que tenés, más que la solución.
+    validations:
+      required: true
+  - type: textarea
+    id: como
+    attributes:
+      label: Cómo te imaginás que funcione
+  - type: checkboxes
+    id: seguro
+    attributes:
+      label: Seguridad
+      options:
+        - label: Lo que propongo sigue preguntando antes de borrar, mover o subir algo.

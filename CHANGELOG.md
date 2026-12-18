@@ -1,0 +1,55 @@
+# Cambios
+
+Todos los cambios de Zipeadito, del más nuevo al más viejo. El formato sigue
+[Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones siguen
+[versionado semántico](https://semver.org/lang/es/). La versión actual está en el archivo
+[`VERSION`](VERSION); para cambiarla en todos lados: `python herramientas/version.py 0.8.0`.
+
+## [Sin publicar]
+
+## [0.6.0] - 2026-12-18
+
+### Agregado
+- **App sin Python** para Windows, macOS (Apple Silicon e Intel) y Linux, armada con PyInstaller.
+- **Pausar y seguir** un trabajo largo sin perder nada; **Cancelar** pregunta antes y descarta lo
+  incompleto.
+- **Papelera de Mac con «Devolver»**: Zipeadito le pide al Finder que mande las cosas a la papelera.
+- Licencia MIT y README en inglés.
+- Pruebas en Linux, Windows y macOS y armado de las apps con GitHub Actions, listos para activar
+  (ver [ci/LEEME.md](ci/LEEME.md)).
+
+### Cambiado
+- Guardar los ajustes desde la ventana mantiene los comentarios y el orden de `config.toml`.
+
+### Arreglado
+- El instalador fallaba al elegir los conectores de IA.
+- Las fotos de celular que venían giradas quedaban de costado al achicarlas.
+- Los `.mov` con audio sin comprimir quedaban sin sonido en muchos reproductores.
+- En Windows, sin Pillow, se podía llamar al `convert` del sistema creyendo que era ImageMagick.
+- Una carpeta restaurada seguía figurando como «borrada» en la lista de comprimidos.
+
+## [0.5.0] - 2026-12-18
+
+Primera versión en GitHub con el nombre Zipeadito (antes se llamaba «compresor»).
+
+### Agregado
+- Interfaz retro en cuatro pasos (Analizar, Liberar, Comprimir, Ordenar), video y capturas.
+- Instalador por sistema que muestra cada comando y pregunta antes.
+
+### Cambiado
+- Las reglas piden el archivo que acompaña a cada carpeta (por ejemplo `node_modules` solo si hay
+  `package.json`); así `~/.gradle`, que guarda credenciales, ya no aparece como borrable.
+- Si un proyecto no tiene archivo de versiones, antes de borrar se guarda la lista de paquetes.
+- Se saltean las carpetas del sistema y los escaneos muestran progreso.
+- En Linux la papelera es la de cada disco, como hace el explorador de archivos.
+- Limpiar cachés usa la ventanita de contraseña del sistema en vez de esperar un `sudo`.
+- La interfaz muestra la salida de rclone y de las cachés, y encuentra los programas en Windows.
+- La estimación de cuánto libera comprimir cuenta solo si se borra el original.
+
+### Arreglado
+- **Detener** corta de verdad tar, zstd, 7z y rclone.
+- Las fechas se leen bien («hace 1 año», «hace 1,5 años»).
+
+[Sin publicar]: https://github.com/Facundo-Gauna/Zipeadito/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/Facundo-Gauna/Zipeadito/releases/tag/v0.6.0
+[0.5.0]: https://github.com/Facundo-Gauna/Zipeadito/commit/ea0fb88

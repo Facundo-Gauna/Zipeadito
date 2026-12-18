@@ -1,0 +1,15 @@
+# Avisa con un pull request cuando hay versiones nuevas de lo que usa el proyecto.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /paquetes/zipeadito
+    schedule: {interval: monthly}
+  - package-ecosystem: pip
+    directory: /paquetes/zipeadito-gui
+    schedule: {interval: monthly}
+  - package-ecosystem: pip
+    directory: /paquetes/zipeadito-ia
+    schedule: {interval: monthly}
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: monthly}

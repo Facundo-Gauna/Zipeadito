@@ -11,6 +11,8 @@ from PyInstaller.utils.hooks import collect_submodules, copy_metadata
 
 AQUI = os.path.abspath(SPECPATH)
 RAIZ = os.path.dirname(AQUI)
+with open(os.path.join(RAIZ, "VERSION"), encoding="utf-8") as f:
+    VERSION = f.read().strip()
 PAQUETES = [os.path.join(RAIZ, "paquetes", p) for p in ("zipeadito", "zipeadito-gui", "zipeadito-ia")]
 
 ocultos = []
@@ -42,7 +44,7 @@ if sys.platform == "darwin":
               icon=icono, argv_emulation=False)
     coll = COLLECT(exe, a.binaries, a.datas, name="Zipeadito")
     app = BUNDLE(coll, name="Zipeadito.app", icon=icono, bundle_identifier="io.github.facundo-gauna.zipeadito",
-                 info_plist={"CFBundleShortVersionString": os.environ.get("ZIPEADITO_VERSION", "0.6.0"),
+                 info_plist={"CFBundleShortVersionString": os.environ.get("ZIPEADITO_VERSION", VERSION),
                              "NSHighResolutionCapable": True,
                              "NSDesktopFolderUsageDescription": "Zipeadito revisa tus carpetas para liberar espacio.",
                              "NSDocumentsFolderUsageDescription": "Zipeadito revisa tus carpetas para liberar espacio.",
