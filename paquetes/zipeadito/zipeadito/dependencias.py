@@ -142,7 +142,7 @@ def requisitos() -> list[Requisito]:
                   {"pacman": "tk", "apt-get": "python3-tk", "dnf": "python3-tkinter", "zypper": "python3-tk",
                    "brew": f"python-tk@{v}"},
                   nota="En Windows viene con Python: reinstalalo desde python.org dejando marcado «tcl/tk»."),
-        Requisito("gui", "zipeadito-gui", "la interfaz gráfica de zipeadito", "interfaz", _modulo("zipeadito_gui"),
+        Requisito("gui", "zipeadito-gui", "la interfaz gráfica de Zipeadito", "interfaz", _modulo("zipeadito_gui"),
                   componente="zipeadito-gui"),
         Requisito("ia", "zipeadito-ia", "conectar un modelo para clasificar y reorganizar por contenido", "ia",
                   _modulo("zipeadito_ia"), componente="zipeadito-ia"),
@@ -265,7 +265,7 @@ def plan(reqs: list[Requisito], tiene_terminal: bool | None = None) -> tuple[lis
             pasos.append(Paso(cmd, [r.nombre for r in componentes]))
         else:
             como = (f"pipx inject --include-apps zipeadito {' '.join(rutas)}" if carpeta
-                    else "volvé a correr el instalador (instalar.py) desde la carpeta de zipeadito")
+                    else "volvé a correr el instalador (instalar.py) desde la carpeta de Zipeadito")
             no += [(r, f"Corré: {como}") for r in componentes]
     return pasos, no
 
