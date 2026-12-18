@@ -63,7 +63,7 @@ Bajá el archivo de tu sistema desde la página de
 
 | Sistema | Archivo |
 |---|---|
-| Windows 10 / 11 | `Zipeadito-windows.zip` → `Zipeadito.exe` |
+| Windows 10 / 11 | `Zipeadito-windows.zip` → `Zipeadito.exe` (y `zipeadito-cli.exe` para la terminal) |
 | Mac con Apple Silicon (M1, M2…) | `Zipeadito-mac-apple-silicon.zip` → `Zipeadito.app` |
 | Mac con Intel | `Zipeadito-mac-intel.zip` → `Zipeadito.app` |
 | Linux | `Zipeadito-linux.tar.gz` → `zipeadito` |
@@ -78,7 +78,10 @@ La app trae todo lo de Python adentro (la ventana, la IA, Pillow y el llavero). 
 externos como 7-Zip, rclone o ffmpeg se instalan desde **Programas**, igual que en la versión
 con Python.
 
-### Con Python (para usar también la terminal)
+La app también funciona en la terminal: en Windows con `zipeadito-cli.exe` y en Mac y Linux con
+el mismo programa y un comando (detalles en la [guía](docs/GUIA.md)).
+
+### Con Python
 
 Necesitás **Python 3.12 o más nuevo** (con 3.14 se puede comprimir en `.tar.zst` sin instalar nada extra).
 

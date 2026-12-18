@@ -101,9 +101,15 @@ instalan desde **Programas**. Como todavía no está firmada:
 - **Windows**: en «Windows protegió tu PC», **Más información → Ejecutar de todas formas**.
 - **macOS**: si no la deja abrir, **Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente**.
 
-La app de Windows y la de Mac abren la ventana. Para la terminal, usá la versión con Python. La de
-Linux sirve para las dos cosas: sin nada abre la ventana, y con un comando (`./zipeadito escanear ~`)
-funciona como `zipeadito`.
+La app también sirve para la terminal:
+
+- **Windows**: al lado de `Zipeadito.exe` (la ventana) viene `zipeadito-cli.exe`, para el Símbolo
+  del sistema o PowerShell: `zipeadito-cli escanear %USERPROFILE%`. Si agregás esa carpeta al PATH
+  lo podés usar desde cualquier lado.
+- **macOS**: `/Applications/Zipeadito.app/Contents/MacOS/Zipeadito escanear ~`. Para escribir menos,
+  agregá a `~/.zshrc` la línea `alias zipeadito=/Applications/Zipeadito.app/Contents/MacOS/Zipeadito`.
+- **Linux**: sin nada abre la ventana, y con un comando (`./zipeadito escanear ~`) funciona como
+  `zipeadito`.
 
 ### Con Python
 

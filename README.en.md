@@ -67,7 +67,7 @@ Download the file for your system from the
 
 | System | File |
 |---|---|
-| Windows 10 / 11 | `Zipeadito-windows.zip` → `Zipeadito.exe` |
+| Windows 10 / 11 | `Zipeadito-windows.zip` → `Zipeadito.exe` (plus `zipeadito-cli.exe` for the terminal) |
 | Mac with Apple Silicon (M1, M2…) | `Zipeadito-mac-apple-silicon.zip` → `Zipeadito.app` |
 | Mac with Intel | `Zipeadito-mac-intel.zip` → `Zipeadito.app` |
 | Linux | `Zipeadito-linux.tar.gz` → `zipeadito` |
@@ -82,7 +82,10 @@ The app bundles everything Python-related (the window, AI, Pillow and the keyrin
 programs such as 7-Zip, rclone or ffmpeg can be installed from the **Programas** page, just like
 in the Python version.
 
-### With Python (to use the command line too)
+The app works from the terminal too: on Windows with `zipeadito-cli.exe`, and on Mac and Linux
+with the same program plus a command (details in the [guide](docs/GUIA.md)).
+
+### With Python
 
 You need **Python 3.12 or newer** (with 3.14 it can create `.tar.zst` archives with nothing extra installed).
 

@@ -1,6 +1,6 @@
 # -*- mode: python ; coding: utf-8 -*-
 # Arma Zipeadito como app que no necesita Python instalado.
-#   Windows: dist/Zipeadito.exe (un solo archivo)
+#   Windows: dist/Zipeadito.exe (la ventana) y dist/zipeadito-cli.exe (la terminal)
 #   macOS:   dist/Zipeadito.app
 #   Linux:   dist/zipeadito (un solo archivo)
 # Uso, desde la carpeta del repo:  pyinstaller empaquetar/zipeadito.spec
@@ -53,3 +53,8 @@ else:
     exe = EXE(pyz, a.scripts, a.binaries, a.datas, [],
               name="Zipeadito" if sys.platform == "win32" else "zipeadito",
               console=sys.platform != "win32", icon=icono, upx=False)
+    if sys.platform == "win32":
+        # La app de Windows no tiene consola (si no, abriría una ventana negra), así que en la
+        # terminal no mostraría nada. Para eso va un segundo programa, con consola, al lado.
+        exe_terminal = EXE(pyz, a.scripts, a.binaries, a.datas, [], name="zipeadito-cli",
+                           console=True, icon=icono, upx=False)

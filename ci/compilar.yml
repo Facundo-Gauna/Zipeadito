@@ -60,10 +60,14 @@ jobs:
         run: |
           $p = Start-Process -FilePath dist\Zipeadito.exe -ArgumentList "escanear","." -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "Zipeadito.exe terminó con $($p.ExitCode)" }
+          $salida = & dist\zipeadito-cli.exe --version
+          if ($LASTEXITCODE -ne 0 -or "$salida" -notmatch "zipeadito") { throw "zipeadito-cli.exe no respondió: $salida" }
+          & dist\zipeadito-cli.exe escanear .
+          if ($LASTEXITCODE -ne 0) { throw "zipeadito-cli.exe escanear terminó con $LASTEXITCODE" }
       - name: Empaquetar (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
-        run: Compress-Archive -Path dist\Zipeadito.exe -DestinationPath ${{ matrix.archivo }}
+        run: Compress-Archive -Path dist\Zipeadito.exe, dist\zipeadito-cli.exe -DestinationPath ${{ matrix.archivo }}
       - name: Empaquetar (macOS)
         if: runner.os == 'macOS'
         run: ditto -c -k --keepParent dist/Zipeadito.app ${{ matrix.archivo }}
