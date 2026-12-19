@@ -22,8 +22,8 @@ try:
 except ImportError:  # pragma: no cover
     tk = None
 
-from zipeadito import (__version__, archivado, archivados, borrar, caches, config, dependencias, gitinfo, ia,
-                       idiomas, limpieza, organizar, plataforma, util)
+from zipeadito import (__version__, archivado, archivados, borrar, caches, config, dependencias, explorar, gitinfo,
+                       ia, idiomas, limpieza, organizar, pacman, plataforma, util)
 from zipeadito import vigilar as aviso
 from zipeadito.escaneo import Escaner
 from zipeadito.util import edad_texto, hace, humano, sin_colores
@@ -60,6 +60,20 @@ class _Salida(io.TextIOBase):
 
     def isatty(self) -> bool:
         return False
+
+
+class _YaConfirmado(util.Preguntas):
+    """Para explorar.borrar_seleccion: la ventana ya hizo la pregunta general; las de zona delicada sí salen."""
+
+    def __init__(self):
+        super().__init__()
+        self._general = True
+
+    def si_no(self, texto: str, defecto: bool = False) -> bool:
+        if self._general:
+            self._general = False
+            return True
+        return super().si_no(texto, defecto)
 
 
 class _Puente:
@@ -896,6 +910,10 @@ class App:
         self._tab_caches()
         self._tab_repetidos()
         self._tab_medios()
+        self._tab_explorar()
+        if pacman.disponible():
+            self._tab_paquetes()
+        self._tab_historial()
 
     def _tab(self, titulo: str, ayuda: str) -> ttk.Frame:
         t = ttk.Frame(self.notebook, padding=(12, 10))
@@ -997,6 +1015,205 @@ class App:
         fila = ttk.Frame(t)
         fila.pack(fill="x", pady=8)
         self._boton(fila, "Revisar", self.medios)
+
+    # --- Explorar disco, Paquetes e Historial ----------------------------------------------
+    def _luego(self, funcion) -> None:
+        """Corre `funcion` un instante después: así el trabajo que acaba de terminar ya liberó el hilo."""
+        self.raiz.after(100, funcion)
+
+    def _tab_explorar(self) -> None:
+        t = self._tab("Explorar disco", "Mirá qué ocupa más lugar, carpeta por carpeta. Doble clic entra a una carpeta. "
+                      "Elegí uno o varios y mandalos a la papelera (no libera espacio hasta vaciarla) o borralos para "
+                      "siempre. Lo que usa un programa te lo pregunto aparte.")
+        self.exp_actual = os.path.expanduser("~")
+        self.exp_datos: dict[str, tuple[int, bool]] = {}
+        self.exp_var = tk.StringVar(value=self.exp_actual)
+        fila = ttk.Frame(t)
+        fila.pack(fill="x")
+        self._boton(fila, "Elegir carpeta", self.exp_elegir)
+        self._boton(fila, "Subir", self.exp_subir)
+        self._boton(fila, "~/.cache", lambda: self.exp_ir(os.path.join(os.path.expanduser("~"), ".cache")))
+        ttk.Label(fila, textvariable=self.exp_var, style="Gris.TLabel").pack(side="left", padx=8)
+        marco, self.exp_arbol = tema.lista(t, [("n", "Nombre", 380, "w"), ("tam", "Tamaño", 100, "e"),
+                                               ("pct", "%", 60, "e")])
+        marco.pack(fill="both", expand=True, pady=8)
+        self.exp_arbol.bind("<Double-1>", lambda e: self.exp_entrar())
+        acc = ttk.Frame(t)
+        acc.pack(fill="x")
+        self._boton(acc, "A la papelera", lambda: self.exp_borrar(False))
+        self._boton(acc, "Borrar para siempre", lambda: self.exp_borrar(True), style="Peligro.TButton")
+        self._boton(acc, "Actualizar", lambda: self.exp_ir(self.exp_actual))
+        self._cargar_al_abrir(t, lambda: self.exp_ir(self.exp_actual), "Explorar disco")
+
+    def _cargar_al_abrir(self, pestana, cargar, titulo: str) -> None:
+        """Carga la pestaña la primera vez que se muestra (no al abrir la ventana)."""
+        hecho = []
+
+        def cambio(_e=None):
+            if not hecho and self.notebook.tab(self.notebook.select(), "text") == titulo:
+                hecho.append(1)
+                cargar()
+        self.notebook.bind("<<NotebookTabChanged>>", cambio, add="+")
+
+    def exp_elegir(self) -> None:
+        r = filedialog.askdirectory(initialdir=self.exp_actual)
+        if r:
+            self.exp_ir(r)
+
+    def exp_subir(self) -> None:
+        arriba = os.path.dirname(self.exp_actual.rstrip(os.sep)) or self.exp_actual
+        self.exp_ir(arriba)
+
+    def exp_entrar(self) -> None:
+        for iid in self.exp_arbol.selection()[:1]:
+            if self.exp_datos.get(iid, (0, False))[1] and not os.path.islink(iid):
+                self.exp_ir(iid)
+
+    def exp_ir(self, carpeta: str) -> None:
+        carpeta = os.path.abspath(os.path.expanduser(carpeta))
+        self.exp_actual = carpeta
+        self.exp_var.set(carpeta)
+        self.en_segundo_plano("medir la carpeta", lambda: (carpeta, explorar.listar(carpeta, None)),
+                              self._mostrar_explorar)
+
+    def _mostrar_explorar(self, res) -> None:
+        if not res or res[0] != self.exp_actual:
+            return
+        filas = res[1]
+        total = sum(f[0] for f in filas) or 1
+        self.exp_arbol.delete(*self.exp_arbol.get_children())
+        self.exp_datos = {}
+        for tam, ruta, es_dir in filas[:500]:
+            self.exp_datos[ruta] = (tam, es_dir)
+            self.exp_arbol.insert("", "end", iid=ruta, text=os.path.basename(ruta) + ("/" if es_dir else ""),
+                                  values=(humano(tam), f"{tam * 100 / total:.0f}%"))
+        tema.rayar(self.exp_arbol)
+        self.exp_var.set(f"{self.exp_actual}  ({humano(sum(f[0] for f in filas))})")
+
+    def exp_borrar(self, definitivo: bool) -> None:
+        rutas = [r for r in self.exp_arbol.selection() if r in self.exp_datos]
+        if not rutas:
+            self.avisar("Elegí uno o más elementos de la lista.")
+            return
+        total = sum(self.exp_datos[r][0] for r in rutas)
+        nombres = "\n".join(f"• {os.path.basename(r)} ({humano(self.exp_datos[r][0])})" for r in rutas[:12])
+        nombres += f"\n… y {len(rutas) - 12} más" if len(rutas) > 12 else ""
+        if self.simular.get():
+            verbo = "borraría para siempre" if definitivo else "mandaría a la papelera"
+            self.avisar(f"Modo prueba: {verbo} {len(rutas)} elementos ({humano(total)}).\n\n{nombres}\n\n"
+                        "Desmarcá «Modo prueba» arriba para hacerlo de verdad.")
+            return
+        if definitivo:
+            pregunta = f"¿Borro para siempre {len(rutas)} elementos ({humano(total)})?\n\n{nombres}\n\nNo se pueden recuperar."
+        else:
+            pregunta = (f"¿Mando {len(rutas)} elementos ({humano(total)}) a la papelera?\n\n{nombres}\n\n"
+                        "Se pueden recuperar, pero el espacio se libera recién cuando vacíes la papelera.")
+        if not self.dialogo_si_no(pregunta, False):
+            return
+        if definitivo and not self.dialogo_si_no(f"Última confirmación: se borran {humano(total)} y no hay vuelta "
+                                                 "atrás. ¿Seguro?", False):
+            return
+
+        def trabajo():
+            liberado, movido = explorar.borrar_seleccion(rutas, _YaConfirmado(), definitivo)
+            if definitivo and liberado:
+                print(f"Liberado: {humano(liberado)}")
+            elif movido:
+                print(f"Movido a la papelera: {humano(movido)} (sigue ocupando espacio hasta que la vacíes)")
+        self.en_segundo_plano("borrar para siempre" if definitivo else "mandar a la papelera", trabajo,
+                              lambda _: self._luego(lambda: self.exp_ir(self.exp_actual)))
+
+    def _tab_paquetes(self) -> None:
+        t = self._tab("Paquetes", "Los paquetes de pacman instalados, del más pesado al más liviano. Elegí los que ya "
+                      "no uses y desinstalalos (pacman -Rns): antes te muestro todo lo que se iría, y la contraseña "
+                      "se pide en una ventanita del sistema.")
+        self.paq_datos: list = []
+        self.paq_explicitos = tk.BooleanVar(value=False)
+        fila = ttk.Frame(t)
+        fila.pack(fill="x")
+        self._boton(fila, "Actualizar", self.paq_cargar)
+        ttk.Checkbutton(fila, text="Solo explícitos", variable=self.paq_explicitos,
+                        command=self._mostrar_paquetes).pack(side="left", padx=8)
+        marco, self.paq_arbol = tema.lista(t, [("n", "Paquete", 300, "w"), ("tam", "Tamaño", 100, "e"),
+                                               ("tipo", "Tipo", 120, "center")])
+        marco.pack(fill="both", expand=True, pady=8)
+        self.paq_aviso = ttk.Label(t, text="", style="Gris.TLabel", justify="left")
+        self._envolver(self.paq_aviso, t).pack(anchor="w", pady=(0, 6))
+        acc = ttk.Frame(t)
+        acc.pack(fill="x")
+        self._boton(acc, "Desinstalar", self.paq_desinstalar, style="Peligro.TButton")
+        self._cargar_al_abrir(t, self.paq_cargar, "Paquetes")
+
+    def paq_cargar(self) -> None:
+        self.en_segundo_plano("leer los paquetes", lambda: (pacman.listar(), pacman.pacnew()), self._paquetes_listos)
+
+    def _paquetes_listos(self, res) -> None:
+        if res is None:
+            return
+        self.paq_datos, avisos = res
+        self._mostrar_paquetes()
+        self.paq_aviso.config(text=("Hay configuraciones nuevas sin aplicar (.pacnew/.pacsave):\n" +
+                                    "\n".join(avisos[:10])) if avisos else "")
+
+    def _mostrar_paquetes(self) -> None:
+        self.paq_arbol.delete(*self.paq_arbol.get_children())
+        filas = [f for f in self.paq_datos if f[2] or not self.paq_explicitos.get()][:200]
+        for nombre, tam, explicito, aur in filas:
+            self.paq_arbol.insert("", "end", iid=nombre, text=nombre,
+                                  values=(humano(tam), "AUR" if aur else "explícito" if explicito else "dependencia"))
+        tema.rayar(self.paq_arbol)
+
+    def paq_desinstalar(self) -> None:
+        nombres = list(self.paq_arbol.selection())
+        if not nombres:
+            self.avisar("Elegí uno o más paquetes de la lista.")
+            return
+
+        def trabajo():
+            try:
+                return pacman.que_se_borraria(nombres)
+            except OSError as e:
+                return str(e)
+        self.en_segundo_plano("ver qué se desinstalaría", trabajo, lambda r: self._confirmar_desinstalar(nombres, r))
+
+    def _confirmar_desinstalar(self, nombres: list[str], res) -> None:
+        if res is None:
+            return
+        if isinstance(res, str):
+            self.avisar(f"No se puede desinstalar: {res}", "cuidado")
+            return
+        if self.simular.get():
+            self.avisar(f"Modo prueba: se desinstalarían {len(res)} paquetes.\n\n" + "\n".join(res[:30]) +
+                        (f"\n… y {len(res) - 30} más" if len(res) > 30 else "") +
+                        "\n\nDesmarcá «Modo prueba» arriba para hacerlo de verdad.")
+            return
+        if not self.dialogo_largo("Desinstalar paquetes", "\n".join(res),
+                                  f"Se desinstalarían {len(res)} paquetes (los que elegiste y lo que depende de ellos). "
+                                  "¿Sigo?"):
+            return
+        self._luego(lambda: self.en_segundo_plano(
+            "desinstalar paquetes", lambda: pacman.desinstalar(nombres, util.Preguntas()),
+            lambda _: self._luego(self.paq_cargar)))
+
+    def _tab_historial(self) -> None:
+        t = self._tab("Historial", "Lo que Zipeadito borró o movió a la papelera: cuándo, qué, cuánto pesaba y adónde fue. "
+                      "Lo más nuevo, arriba.")
+        fila = ttk.Frame(t)
+        fila.pack(fill="x")
+        ttk.Button(fila, text="Actualizar", command=self.hist_actualizar).pack(side="left", padx=(0, 8))
+        marco, self.hist_arbol = tema.lista(t, [("f", "Fecha", 130, "w"), ("accion", "Acción", 90, "center"),
+                                                ("ruta", "Ruta", 330, "w"), ("tam", "Tamaño", 80, "e"),
+                                                ("destino", "Destino", 240, "w")])
+        marco.pack(fill="both", expand=True, pady=8)
+        self._cargar_al_abrir(t, self.hist_actualizar, "Historial")
+
+    def hist_actualizar(self) -> None:
+        self.hist_arbol.delete(*self.hist_arbol.get_children())
+        for c in reversed(config.leer_registro()[-500:]):
+            c = c + [""] * (5 - len(c))
+            tam = humano(int(c[3])) if c[3].isdigit() else ""
+            self.hist_arbol.insert("", "end", text=c[0], values=(c[1], c[2], tam, c[4]))
+        tema.rayar(self.hist_arbol)
 
     def escanear(self, umbral: str | None = None) -> None:
         r = self.ruta()
