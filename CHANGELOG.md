@@ -7,14 +7,7 @@ Todos los cambios de Zipeadito, del más nuevo al más viejo. El formato sigue
 
 ## [Sin publicar]
 
-### Seguridad
-- Arreglos de lo que marcó SonarQube: al verificar un comprimido, la ruta del original se arma
-  con lo que se listó y se comprueba que quede dentro de la carpeta; `herramientas/textos.py`
-  solo acepta idiomas con catálogo; las expresiones regulares de tamaños y edades ya no retroceden.
-- Versiones fijas, con hash, de lo que se usa para armar la app y correr las pruebas
-  (`requisitos/`), y Dependabot las mantiene al día.
-
-## [0.7.0] - 2026-12-18
+## [0.7.0] - 2026-12-19
 
 ### Agregado
 - **Interfaz en inglés**: la ventana y la terminal salen en inglés si el sistema no está en
@@ -33,6 +26,13 @@ Todos los cambios de Zipeadito, del más nuevo al más viejo. El formato sigue
 - El CI revisa el código con ruff, que la versión coincida en todos lados y la cobertura de las
   pruebas (mínimo 70%). Pruebas nuevas para Google Drive, los conectores de IA, la línea de comandos
   de punta a punta y archivos comprimidos maliciosos.
+
+### Seguridad
+- Arreglos de lo que marcó SonarQube: al verificar un comprimido, la ruta del original se arma
+  con lo que se listó y se comprueba que quede dentro de la carpeta; `herramientas/textos.py`
+  solo acepta idiomas con catálogo; las expresiones regulares de tamaños y edades ya no retroceden.
+- Versiones fijas, con hash, de lo que se usa para armar la app y correr las pruebas
+  (`requisitos/`), y Dependabot las mantiene al día.
 
 ## [0.6.0] - 2026-12-18
 
