@@ -45,7 +45,9 @@ class PacmanFalso:
         nombre = os.path.basename(cmd[0])
         sal = ""
         if nombre == "pacman":
-            if cmd[1] == "-Rns" and "--print" in cmd:
+            if "--print" in cmd and "n" in cmd[1]:  # como pacman real: --nosave y --print no van juntos
+                return subprocess.CompletedProcess(cmd, 1, "", "error: invalid option: '--nosave' and '--print' may not be used together")
+            if cmd[1] == "-Rs" and "--print" in cmd:
                 if self.fallo:
                     return subprocess.CompletedProcess(cmd, 1, "", self.fallo)
                 pedidos = [x for x in cmd[cmd.index("%n %v") + 1:]]
@@ -343,7 +345,7 @@ class ComandoPaquetes(Base):
         with mock.patch.object(Preguntas, "si_no", lambda s, t, d=False: preguntas.append(t) or True):
             codigo, sal = self.correr(falso, "paquetes", "--desinstalar", entradas=["1,3"])
         self.assertEqual(codigo, 0)
-        dry = [c for c in falso.con("-Rns") if "--print" in c]
+        dry = [c for c in falso.con("-Rs") if "--print" in c]
         self.assertEqual(len(dry), 1)
         self.assertEqual(dry[0][-3:], ["%n %v", "gamma", "beta"][-3:])
         self.assertIn("--print-format", dry[0])

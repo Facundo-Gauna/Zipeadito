@@ -62,12 +62,13 @@ def pacnew() -> list[str]:
 
 def que_se_borraria(nombres: list[str]) -> list[str]:
     """Todo lo que `pacman -Rns` borraría (los pedidos y sus dependientes), como «nombre versión».
+    Se pregunta con -Rs: pacman no acepta -n (no guardar configuraciones) junto con --print, y -n no cambia qué paquetes salen.
     No necesita root. Lanza OSError con lo que dijo pacman si no se puede (ej: lo necesita otro paquete)."""
     prog = hay("pacman")
     if not prog:
         raise OSError("pacman no está instalado")
     try:
-        r = subprocess.run([prog, "-Rns", "--print", "--print-format", "%n %v", *nombres],
+        r = subprocess.run([prog, "-Rs", "--print", "--print-format", "%n %v", *nombres],
                            capture_output=True, text=True, timeout=120, env={**os.environ, "LC_ALL": "C"})
     except (OSError, subprocess.TimeoutExpired) as e:
         raise OSError(str(e)) from e
