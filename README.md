@@ -38,6 +38,8 @@ preguntarte.**
 | 📦 **Comprime** | Cada proyecto en su propio archivo, con el mejor formato para su contenido. Comprueba que esté entero antes de ofrecerte borrar el original. |
 | ☁️ **Sube a Drive** | Con rclone, sin duplicar lo que ya está subido. Y lo restaura donde estaba con un clic. |
 | 🗂️ **Ordena** | Junta carpetas parecidas (`TP1`, `TP2`, `tp-final` → `TP/`) o por tipo de proyecto. Te muestra el plan y se puede deshacer. |
+| 🧰 **Limpia el sistema** | En Arch: paquetes huérfanos y los que más pesan, cachés (pacman, shaders, navegadores, JetBrains, wine, modelos de Hugging Face) y coredumps. Siempre muestra qué se va a sacar antes. |
+| 🧭 **Explora el disco** | Entrás carpeta por carpeta, ves qué pesa más y borrás lo que elijas, en la terminal o en la ventana. |
 | 🖼️ **Achica medios** | Fotos, videos y audio, solo si lo pedís. |
 | 🔔 **Te avisa** | Una notificación cuando el disco pasa tu tope (80% por defecto), y te ofrece comprimir lo que no usás, preguntando antes. |
 | 🤖 **IA opcional** | Ollama local, la API de Anthropic o tu propio programa, para clasificar y reorganizar por tema. Sin IA funciona todo igual. |
@@ -49,7 +51,12 @@ preguntarte.**
 - **Verifica cada comprimido** antes de ofrecerte borrar la carpeta original.
 - **Avisa si tenés trabajo de git sin subir** (cambios sin commitear, commits sin pushear).
 - **Anota las versiones** de tus paquetes cuando un proyecto no tiene archivo de versiones.
-- **No toca carpetas del sistema** ni configuraciones con credenciales (como `~/.gradle`).
+- **No toca carpetas del sistema** ni configuraciones con credenciales (como `~/.gradle`), ni
+  nada que esté adentro de ellas (`~/.ssh`, `~/.gnupg`), y pide una confirmación extra en las
+  carpetas delicadas.
+- **Deja un historial** de lo que borró o movió (fecha, ruta, tamaño y destino):
+  `zipeadito historial`.
+- **Dice la verdad sobre el espacio**: lo que va a la papelera es «Movido a la papelera», no «Liberado».
 - **Papelera primero**: lo que mandás a la papelera se recupera desde tu explorador de archivos
   (en Mac, con «Devolver»).
 - **Pausar no es cancelar**: frená un trabajo largo cuando quieras y seguí donde quedó.

@@ -7,6 +7,37 @@ Todos los cambios de Zipeadito, del más nuevo al más viejo. El formato sigue
 
 ## [Sin publicar]
 
+### Agregado
+- **Limpieza del sistema** (Arch Linux): paquetes huérfanos (se vuelven a comprobar antes de
+  borrar), coredumps y cachés nuevas: shaders, navegadores, JetBrains, wine, modelos de Hugging Face
+  (sin los tokens de login) y pub-cache (`hosted` y `git`, sin herramientas globales).
+- `zipeadito paquetes`: lista los paquetes por tamaño, avisa de `.pacnew` / `.pacsave` y, con
+  `--desinstalar`, muestra todo lo que `pacman -Rns` se llevaría antes de preguntar (con `pkexec`
+  en la ventana).
+- `zipeadito explorar`: explorador interactivo del disco con borrado, papelera o definitivo.
+- `zipeadito historial`: consulta el registro de lo borrado (fecha, acción, ruta, tamaño y
+  destino; las líneas viejas tienen tres columnas).
+- Duplicados: opción de **mandar las copias a la papelera**.
+- La ventana suma tres pestañas en Liberar: **Explorar disco**, **Paquetes** e **Historial**.
+
+### Cambiado
+- Protección de borrado más fuerte: se niega a borrar lo que esté adentro de carpetas del sistema,
+  `~/.ssh` y `~/.gnupg`, y pide una confirmación extra en carpetas delicadas (ocultas de tu carpeta
+  personal salvo `~/.cache` y `~/Android`, y fuera de ella).
+- Duplicados confirma grupo por grupo en vez de una sola vez al final.
+- Se dice «Movido a la papelera» cuando el borrado no es permanente; «Liberado» queda para lo
+  que de verdad libera espacio.
+- El registro guarda también el tamaño y el destino de cada ruta.
+
+### Corregido
+- Los enlaces duros ya no se cuentan como duplicados: se cuentan una sola vez.
+- `~/Android` (el SDK) ya no aparece entre los archivos grandes.
+- El tamaño de la caché de pacman se contaba doble y se medía como toda la carpeta; ahora sale de
+  una simulación de `paccache`.
+- Los rangos de selección (`1-5`) ahora tienen un tope, y uno enorme ya no cuelga el prompt.
+- Al subir a Drive un archivo en una carpeta delicada, ahora se pide la confirmación extra antes
+  de borrarlo.
+
 ## [0.7.0] - 2026-12-19
 
 ### Agregado

@@ -42,6 +42,8 @@ asking.**
 | 📦 **Compress** | Each project into its own archive, in the best format for its content. It checks the archive is complete before offering to delete the original. |
 | ☁️ **Upload to Drive** | Through rclone, without duplicating what is already there. Restores it to its original place in one click. |
 | 🗂️ **Organize** | Groups similar folders (`TP1`, `TP2`, `tp-final` → `TP/`) or by project type. Shows you the plan first and can be undone. |
+| 🧰 **Clean the system** | On Arch: orphaned packages and the heaviest ones, caches (pacman, shaders, browsers, JetBrains, wine, Hugging Face models) and coredumps. Always shows what will go before removing it. |
+| 🧭 **Explore the disk** | Walk folder by folder, see what weighs most and delete what you pick, in the terminal or the window. |
 | 🖼️ **Shrink media** | Photos, videos and audio, only when you ask. |
 | 🔔 **Warns you** | A notification when the disk passes your limit (80% by default), and an offer to compress what you don't use, asking first. |
 | 🤖 **Optional AI** | Local Ollama, the Anthropic API or your own program, to classify and reorganize by topic. Everything works the same without AI. |
@@ -53,7 +55,12 @@ asking.**
 - **Verifies every archive** before offering to delete the original folder.
 - **Warns about unpushed git work** (uncommitted changes, unpushed commits).
 - **Saves your package versions** when a project has no lockfile.
-- **Stays out of system folders** and settings that hold credentials (such as `~/.gradle`).
+- **Stays out of system folders** and settings that hold credentials (such as `~/.gradle`), and
+  of anything inside them (`~/.ssh`, `~/.gnupg`), and asks for an extra confirmation on delicate
+  folders.
+- **Keeps a history** of what it deleted or moved (date, path, size and destination):
+  `zipeadito historial`.
+- **Honest about space**: what goes to the trash is reported as "moved to the trash", not "freed".
 - **Trash first**: whatever goes to the trash can be restored from your file manager
   (on a Mac, with "Put Back").
 - **Pause is not cancel**: stop a long job whenever you want and resume where it left off.

@@ -61,6 +61,11 @@ Menú de la izquierda, en orden:
    cómo quedaría el disco. Más abajo, el estado de Drive, la IA, el aviso y los programas.
 2. **Liberar**: pestañas Dependencias (con «Antes de borrar» cuando falta el archivo de versiones),
    Archivos grandes (papelera, Drive o borrar para siempre), Cachés, Repetidos y Fotos y videos.
+   Además tiene tres pestañas de limpieza del sistema: **Explorar disco** (entrás a las carpetas
+   con doble clic, ves cuánto ocupa cada cosa y mandás lo elegido a la papelera o lo borrás para
+   siempre), **Paquetes** (solo en Arch: los que más pesan, con **Desinstalar**) e **Historial**
+   (lo que Zipeadito borró o movió, lo más nuevo arriba). Respetan el Modo prueba y preguntan igual
+   que en la terminal.
 3. **Comprimir**: avisa que comprimir solo libera espacio si después se borra la carpeta original,
    y por eso **«Ofrecer borrar el original»** viene marcado (igual pregunta antes de borrar). Abajo,
    lo ya comprimido con **Restaurar**.
@@ -250,6 +255,19 @@ zipeadito vigilar --comprimir              # si pasaste el tope, ofrece comprimi
 
 # 12. Pedirle sugerencias a una IA
 zipeadito ia ~/Facundo --proveedor ollama --mostrar
+
+# 13. Explorar el disco carpeta por carpeta y borrar lo que elijas
+zipeadito explorar                         # arranca en tu carpeta personal
+zipeadito explorar ~/.cache --simular      # muestra lo que haría, no borra nada
+
+# 14. Paquetes instalados, de más pesado a más liviano (solo Arch)
+zipeadito paquetes                         # los 25 más grandes, con avisos de .pacnew/.pacsave
+zipeadito paquetes --explicitos -n 50      # solo los que instalaste vos
+zipeadito paquetes --desinstalar --simular
+
+# 15. Ver qué borró o movió Zipeadito
+zipeadito historial                        # las últimas 50 líneas
+zipeadito historial -n 200 --buscar 2026-12   # una fecha, una ruta o cualquier texto
 ```
 
 Las edades se escriben como `30d`, `2s` (semanas), `6m` (meses) o `1a` (años), y los tamaños
@@ -286,9 +304,33 @@ Si el comprimido sale más grande que el original (pasa con carpetas mínimas), 
   nombres y tamaños.
 - La subida a Drive se comprueba con `rclone check` (tamaño y hash).
 - Nunca sigue enlaces simbólicos ni entra a otros discos montados.
-- Se niega a borrar `/`, `/home`, `/usr` y tu carpeta personal entera.
+- Se niega a borrar `/`, `/home`, `/usr` y tu carpeta personal entera, y tampoco nada que esté
+  **adentro** de una carpeta del sistema (`/usr`, `/etc`…) ni de `~/.ssh` y `~/.gnupg`: se
+  revisan las carpetas padre, no solo la ruta exacta.
+- **Pide una confirmación extra** para las carpetas delicadas: las carpetas ocultas de tu carpeta
+  personal (menos `~/.cache` y `~/Android`, que se limpian a menudo) y todo lo que esté fuera de
+  tu carpeta personal. Hay que decir que sí una vez más, por cada ruta.
 - No pisa archivos que ya existen.
-- Cada cambio real queda anotado en `~/.local/state/zipeadito/registro.log`.
+- Cada cambio real queda anotado en `~/.local/state/zipeadito/registro.log` (ver
+  [Historial](#historial-qué-se-borró-y-adónde-fue)).
+- Dice la verdad sobre el espacio: lo que va a la papelera se informa como **«Movido a la
+  papelera»** (sigue ocupando lugar hasta que la vacíes) y solo lo que se borra de verdad como
+  **«Liberado»**.
+
+### Historial: qué se borró y adónde fue
+
+Cada borrado o movimiento real se anota en `~/.local/state/zipeadito/registro.log`, una línea por
+ruta, con cinco columnas separadas por tabulaciones: **fecha**, **acción**, **ruta**, **tamaño** y
+**destino** («definitivo» si se borró para siempre, o la ruta donde quedó en la papelera). Las líneas viejas, de antes de esta versión, tienen
+solo tres columnas (fecha, acción y ruta) y se muestran igual.
+
+```bash
+zipeadito historial                    # las últimas 50 líneas
+zipeadito historial -n 200             # más líneas
+zipeadito historial --buscar facultad  # solo las que contengan ese texto
+```
+
+En la ventana está la pestaña **Historial** de Liberar, con las últimas 500.
 
 ### Git: no perder trabajo que solo está en tu compu
 
@@ -314,10 +356,12 @@ muestra al lado de cada proyecto inactivo. La revisión no modifica el repo (usa
 
 Compara primero por tamaño, después por el comienzo del archivo y recién al final por el
 contenido completo (BLAKE2), así que es rápido. Ignora `node_modules`, `.venv` y similares.
-Por cada grupo podés dejar todo, borrar las copias (elegís cuál conservar) o reemplazarlas
-por **enlaces duros**: cada archivo sigue en su carpeta pero ocupan una sola vez el disco.
+Los **enlaces duros** ya existentes se cuentan una sola vez en el escaneo (dos nombres del mismo
+archivo no son una copia: borrar uno no libera nada), y `~/Android` (el SDK) no se recorre.
+Por cada grupo podés dejar todo, **mandar las copias a la papelera**, borrarlas del todo (elegís
+cuál conservar) o reemplazarlas por **enlaces duros**: cada archivo sigue en su carpeta pero ocupan una sola vez el disco.
 Ojo: con enlaces duros, si editás uno cambian todos. Antes de actuar vuelve a comprobar que
-siguen siendo iguales.
+siguen siendo iguales. Siempre confirma grupo por grupo, nunca todo junto al final.
 
 ### Cachés
 
@@ -326,7 +370,14 @@ siguen siendo iguales.
 | npm, pnpm, yarn, pip, uv, Go | su propio comando de limpieza (en los tres sistemas) |
 | cargo, Gradle, Maven | borra el contenido de la caché (se vuelve a bajar al compilar) |
 | Docker | `docker system prune -f` (no toca contenedores en marcha ni volúmenes) |
-| **Linux** pacman | `sudo paccache -rk1` (deja la última versión; instalá `pacman-contrib`) o `sudo pacman -Sc` |
+| **Linux** pacman | `sudo paccache -rk1` (deja la última versión; instalá `pacman-contrib`) o `sudo pacman -Sc`. El tamaño sale de una simulación de `paccache` (lo que realmente se borraría), no de toda la carpeta |
+| Paquetes huérfanos (Arch) | `sudo pacman -Rns` de los huérfanos; se vuelven a comprobar justo antes de borrar |
+| coredumps (Linux) | borra `/var/lib/systemd/coredump` con `sudo` |
+| shaders | `~/.cache/mesa_shader_cache`, NVIDIA, radv y AMD (se regeneran solos) |
+| navegadores | cachés de Firefox, Chrome, Chromium, Brave y qutebrowser (cerrá el navegador antes) |
+| JetBrains, wine | cachés de los IDE de JetBrains y de wine/winetricks |
+| modelos de Hugging Face | borra los modelos bajados, **sin tocar los tokens de login**; son gigas que se vuelven a bajar |
+| pub-cache (Dart/Flutter) | paquetes `hosted` y `git`, sin tocar las herramientas globales |
 | yay / paru | borra las compilaciones guardadas en `~/.cache` |
 | journal | `sudo journalctl --vacuum-size=200M` |
 | miniaturas, papelera | borra su contenido |
@@ -340,7 +391,27 @@ siguen siendo iguales.
 En Linux, las que necesitan permisos de administrador piden tu contraseña (con `sudo` en la
 terminal o con la ventana de `pkexec` desde la interfaz).
 
-Solo aparece lo que tenés instalado y ocupa algo, y pregunta por cada una.
+Solo aparece lo que tenés instalado y ocupa algo, y pregunta por cada una. Lo de Arch y `sudo`
+solo se ve si hay `pacman`.
+
+### Explorar el disco
+
+`zipeadito explorar [ruta]` muestra las carpetas y archivos de más grande a más chico, con su
+tamaño y el porcentaje. Se maneja con: un número (entrar a esa carpeta), `..` (subir),
+`b 1,3-5` (borrar esa selección), `p` (alternar papelera / borrar para siempre) y `q` (salir).
+Antes de borrar lista lo elegido con sus tamaños y confirma (por defecto, no); las carpetas
+delicadas piden una confirmación extra. Con `--definitivo` arranca sin papelera, `-n` cambia
+cuántas filas se ven y `--simular` no toca nada. Al final dice **«Liberado»** si fue definitivo o
+**«Movido a la papelera»** si no. `~/.cache` se explora sin confirmación extra.
+
+### Paquetes (solo Arch Linux)
+
+`zipeadito paquetes` lista los paquetes instalados con su tamaño y tipo (explícito, dependencia o
+AUR), el total y avisos de archivos `.pacnew` / `.pacsave` que quedaron en `/etc`. Con
+`--explicitos` muestra solo los que instalaste vos. Con `--desinstalar` elegís cuáles sacar
+(`1,3,5-7`) y **primero muestra todo lo que `pacman -Rns` se llevaría** (los paquetes que elegiste
+más las dependencias que quedarían sin uso) y pregunta. Recién ahí corre `pacman -Rns`, con `sudo`
+en la terminal o con la ventana de `pkexec` en la interfaz. Sin `pacman` avisa y no hace nada.
 
 ### Aviso al 80%
 
@@ -378,7 +449,8 @@ también elegís en qué carpeta buscar (`buscar_en`, tu carpeta personal por de
 - Borrar dependencias (se pueden reinstalar, pero tarda).
 - Achicar fotos y videos: es con pérdida. Por eso pide confirmación por grupo y
   por defecto no toca nada dentro de proyectos (`--incluir-proyectos` para incluirlos).
-- La opción "mandar a la papelera" no libera espacio hasta que vacíes la papelera.
+- La opción "mandar a la papelera" no libera espacio hasta que vacíes la papelera; por eso
+  Zipeadito dice «Movido a la papelera» y no «Liberado».
 - Borrar copias repetidas y vaciar cachés (las cachés se vuelven a llenar solas cuando
   hacen falta).
 
