@@ -49,6 +49,9 @@ jobs:
           ./dist/zipeadito --version
           ./dist/zipeadito escanear .
           ./dist/zipeadito dependencias
+          # la ventana tiene que abrir (si faltara Tkinter, sale enseguida con error)
+          code=0; timeout 10 xvfb-run -a ./dist/zipeadito gui || code=$?
+          test "$code" -eq 124
       - name: Probar la app (macOS)
         if: runner.os == 'macOS'
         run: |
