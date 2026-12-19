@@ -1113,7 +1113,7 @@ class App:
                                                       "atrás. ¿Seguro?", False):
             return
         delicadas = [r for r in rutas if borrar.delicada(r)]
-        if que != "drive" and delicadas and not self.dialogo_si_no(
+        if delicadas and not self.dialogo_si_no(
                 "Ojo: estos archivos están en carpetas que usa un programa (ocultas, ~/Android, fuera de tu carpeta "
                 "personal…). Borrarlos puede romper ese programa. ¿Los incluyo?\n\n" + "\n".join(delicadas[:15]), False):
             rutas = [r for r in rutas if r not in delicadas]

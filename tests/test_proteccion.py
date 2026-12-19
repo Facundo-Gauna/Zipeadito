@@ -49,6 +49,16 @@ class Proteccion(unittest.TestCase):
         os.symlink("/usr/lib", enlace)
         self.assertEqual(borrar._comprobar(enlace), enlace)
 
+    def test_carpeta_padre_que_es_enlace_al_sistema_o_a_ssh(self):
+        os.symlink("/usr", os.path.join(self.tmp, "lnk"))
+        with self.assertRaises(PermissionError):
+            borrar._comprobar(os.path.join(self.tmp, "lnk", "bin", "env"))
+        ssh = os.path.expanduser("~/.ssh")
+        if os.path.isdir(ssh):
+            os.symlink(ssh, os.path.join(self.tmp, "lnk2"))
+            with self.assertRaises(PermissionError):
+                borrar._comprobar(os.path.join(self.tmp, "lnk2", "k"))
+
     def test_zona_delicada(self):
         casa = plataforma.CASA
         for rel in (".local/share/Steam", ".config/kitty", ".mozilla/firefox", "Android/Sdk/platforms"):
@@ -97,6 +107,13 @@ class Registro(unittest.TestCase):
         _, accion, ruta, tam, destino = self._lineas()[-1]
         self.assertEqual((accion, ruta, destino), ("papelera", os.path.realpath(self.carpeta), final))
         self.assertGreaterEqual(int(tam), 50_000)
+
+    def test_tabuladores_y_saltos_no_rompen_las_columnas(self):
+        raro = os.path.join(self.tmp, "datos", "a\tb\nc")
+        with open(raro, "w") as f:
+            f.write("x")
+        borrar.borrar_definitivo(raro)
+        self.assertEqual(len(self._lineas()[-1]), 5)
 
     def _cli(self, *args):
         salida = io.StringIO()
