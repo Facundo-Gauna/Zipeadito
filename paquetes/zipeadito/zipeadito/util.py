@@ -76,8 +76,9 @@ def parse_seleccion(texto: str, maximo: int) -> list[int]:
         a, sep, z = parte.partition("-")
         if not (a.isdigit() and (not sep or z.isdigit())):
             continue
-        for n in range(int(a), int(z or a) + 1):
-            if 1 <= n <= maximo and n not in res:
+        # Acotado a 1..maximo antes de recorrer: «1-99999999999» no debe colgar el programa.
+        for n in range(max(1, int(a)), min(int(z or a), maximo) + 1):
+            if n not in res:
                 res.append(n)
     return res
 

@@ -144,6 +144,13 @@ class ParseSeleccion(unittest.TestCase):
     def test_fuera_de_rango_se_ignora(self):
         self.assertEqual(parse_seleccion("0,2,99,4-12", 5), [2, 4, 5])
 
+    def test_rango_enorme_no_cuelga(self):
+        import time
+        inicio = time.monotonic()
+        self.assertEqual(parse_seleccion("1-99999999999", 5), [1, 2, 3, 4, 5])
+        self.assertEqual(parse_seleccion("3-99999999999,0-2", 4), [3, 4, 1, 2])
+        self.assertLess(time.monotonic() - inicio, 1)
+
     def test_basura_se_ignora(self):
         self.assertEqual(parse_seleccion("x, 2 ,,a-b,3-", 5), [2])
         self.assertEqual(parse_seleccion("", 5), [])
