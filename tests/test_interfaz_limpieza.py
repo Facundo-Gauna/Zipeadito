@@ -197,6 +197,15 @@ class Limpieza(unittest.TestCase):
             self.assertTrue(self.esperar(lambda: d.called and self.libre()))
             self.assertEqual(d.call_args[0][0], ["foo"])
 
+    def test_desinstalar_con_lista_vacia_no_desinstala(self):
+        app = self._app_con_paquetes()
+        app.simular.set(False)
+        with mock.patch.object(pacman, "desinstalar", return_value=True) as d:
+            app._confirmar_desinstalar(["foo"], [])
+            self.raiz.update()
+            d.assert_not_called()
+            self.assertTrue(any("no quitaría nada" in p for p in self.preguntas))
+
     def test_desinstalar_si_pacman_se_niega_muestra_el_error_y_no_ofrece(self):
         app = self._app_con_paquetes()
         app.simular.set(False)
@@ -231,6 +240,52 @@ class Limpieza(unittest.TestCase):
         self.assertEqual([f["text"] for f in filas], ["2024-01-03 10:00", "2024-01-02 10:00", "2024-01-01 10:00"])
         self.assertEqual(list(filas[2]["values"][:2]), ["papelera", "/a/uno"])
         self.assertIn("2.0", filas[1]["values"][2])
+
+
+
+class PreguntaDelicadaEnLaVentana(unittest.TestCase):
+    """La ventana contesta sola la pregunta general (ya la hizo ella); la de zona delicada siempre llega a la persona."""
+
+    def setUp(self):
+        try:
+            from zipeadito_gui import app as gui
+        except ImportError:
+            self.skipTest("sin Tkinter")
+        self.gui = gui
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(__import__("shutil").rmtree, self.tmp)
+        self.rutas = []
+        for nombre in ("delicada.bin", "normal.bin"):
+            ruta = os.path.join(self.tmp, nombre)
+            with open(ruta, "wb") as f:
+                f.write(b"x" * 100)
+            self.rutas.append(ruta)
+        self.interfaz = mock.Mock()
+        self.interfaz.si_no.return_value = False
+        from zipeadito import borrar
+        for p in (mock.patch.object(util, "INTERFAZ", self.interfaz),
+                  mock.patch.object(config, "RUTA_REGISTRO", os.path.join(self.tmp, "r.log")),
+                  mock.patch.dict(os.environ, {"XDG_DATA_HOME": os.path.join(self.tmp, "datos")}),
+                  mock.patch.object(borrar, "delicada", lambda r: "es de un programa" if "delicada" in r else None)):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def test_la_delicada_pregunta_aunque_sea_la_primera_y_un_no_la_conserva(self):
+        from zipeadito import explorar
+        liberado, movido = explorar.borrar_seleccion(self.rutas, self.gui._YaConfirmado(), definitivo=False)
+        self.interfaz.si_no.assert_called_once()
+        self.assertIn("delicada.bin", self.interfaz.si_no.call_args[0][0])
+        self.assertTrue(os.path.exists(self.rutas[0]))
+        self.assertFalse(os.path.exists(self.rutas[1]))
+        self.assertEqual(liberado, 0)
+        self.assertGreater(movido, 0)
+
+    def test_lista_vacia_no_gasta_la_respuesta_automatica(self):
+        from zipeadito import explorar
+        preg = self.gui._YaConfirmado()
+        explorar.borrar_seleccion([], preg, definitivo=False)
+        self.assertTrue(preg.si_no("¿general?"))
+        self.interfaz.si_no.assert_not_called()
 
 
 if __name__ == "__main__":

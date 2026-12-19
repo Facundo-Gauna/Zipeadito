@@ -1182,6 +1182,9 @@ class App:
         if isinstance(res, str):
             self.avisar(f"No se puede desinstalar: {res}", "cuidado")
             return
+        if not res:
+            self.avisar("pacman no quitaría nada con esa selección.")
+            return
         if self.simular.get():
             self.avisar(f"Modo prueba: se desinstalarían {len(res)} paquetes.\n\n" + "\n".join(res[:30]) +
                         (f"\n… y {len(res) - 30} más" if len(res) > 30 else "") +

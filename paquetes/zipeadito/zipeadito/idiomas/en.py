@@ -1216,4 +1216,5 @@ FRASES = {
     "Acción": "Action",
     "Ruta": "Path",
     "Destino": "Destination",
+    "pacman no quitaría nada con esa selección.": "pacman wouldn't remove anything with that selection.",
 }
