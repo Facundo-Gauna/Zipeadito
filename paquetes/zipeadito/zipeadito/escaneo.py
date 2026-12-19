@@ -120,6 +120,7 @@ class Escaner:
         self._dev = None
         self._archivos = 0
         self._bytes = 0
+        self._vistos: set[tuple[int, int]] = set()  # (st_dev, st_ino) de archivos con enlaces duros
         self.inv: Inventario | None = None
 
     # -- helpers -------------------------------------------------------------
@@ -146,6 +147,17 @@ class Escaner:
             self.inv.errores.append(f"{ruta}: {e.strerror}")
             return []
 
+    def _repetido(self, st: os.stat_result) -> bool:
+        """True si es otro nombre (enlace duro) de un archivo ya contado: ocupa el disco una sola vez,
+        así que no se suma de nuevo ni aparece dos veces entre los grandes."""
+        if st.st_nlink <= 1:
+            return False
+        clave = (st.st_dev, st.st_ino)
+        if clave in self._vistos:
+            return True
+        self._vistos.add(clave)
+        return False
+
     def _excluida(self, ruta: str) -> bool:
         if any(dentro_de(ruta, e) for e in self.excluir):
             return True
@@ -168,6 +180,8 @@ class Escaner:
                     if st.st_dev == self._dev:
                         pila.append(e.path)
                 elif stat.S_ISREG(st.st_mode):
+                    if self._repetido(st):
+                        continue
                     tam = tamano_en_disco(st)
                     self._archivos += 1
                     self._bytes += tam
@@ -186,6 +200,7 @@ class Escaner:
         self.inv = Inventario(raiz=raiz, atime_confiable=atime_confiable(raiz))
         self._dev = os.stat(raiz).st_dev
         self._archivos = self._bytes = 0
+        self._vistos = set()
         self._recorrer(raiz, proyecto=None, medida_padre=self.inv.total)
         if self.progreso:
             sys.stderr.write("\r\033[K")
@@ -221,6 +236,8 @@ class Escaner:
                 self.inv.errores.append(f"{e.path}: {err.strerror}")
                 continue
             if stat.S_ISREG(st.st_mode):
+                if self._repetido(st):
+                    continue
                 tam = tamano_en_disco(st)
                 self._archivos += 1
                 self._bytes += tam
