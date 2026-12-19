@@ -7,7 +7,7 @@ import os
 import sys
 import time
 
-from zipeadito import (__version__, archivado, archivados, caches, config, duplicados, gitinfo, ia, idiomas,
+from zipeadito import (__version__, archivado, archivados, caches, config, duplicados, explorar, gitinfo, ia, idiomas,
                        limpieza, medios, organizar, pacman, vigilar)
 from zipeadito import borrar as borrado
 from zipeadito.escaneo import Escaner, Inventario, Proyecto
@@ -747,6 +747,10 @@ def cmd_paquetes(args, cfg) -> int:
     return 0
 
 
+def cmd_explorar(args, cfg) -> int:
+    return explorar.explorar(args.ruta, Preguntas(simular=args.simular), n=args.n, definitivo=args.definitivo)
+
+
 def cmd_config(args, cfg) -> int:
     ruta = config.crear_plantilla()
     print(f"Configuración: {ruta}")
@@ -914,6 +918,13 @@ def construir_parser() -> argparse.ArgumentParser:
     s.add_argument("--desinstalar", action="store_true", help="elegir cuáles desinstalar (pacman -Rns)")
     s.add_argument("--simular", action="store_true", help="mostrar lo que haría sin desinstalar nada")
     s.set_defaults(func=cmd_paquetes)
+
+    s = sub.add_parser("explorar", help="Explorador interactivo del disco: qué ocupa más, y borrar lo que elijas")
+    s.add_argument("ruta", nargs="?", default="~", help="carpeta por donde empezar (por defecto tu carpeta personal)")
+    s.add_argument("-n", type=int, default=30, help="cuántas filas mostrar (por defecto 30)")
+    s.add_argument("--definitivo", action="store_true", help="borrar sin pasar por la papelera (se puede cambiar con p)")
+    s.add_argument("--simular", action="store_true", help="mostrar lo que haría sin borrar nada")
+    s.set_defaults(func=cmd_explorar)
 
     s = sub.add_parser("config", help="Crea la configuración y revisa qué herramientas faltan")
     s.set_defaults(func=cmd_config)
