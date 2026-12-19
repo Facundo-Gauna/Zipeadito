@@ -5,23 +5,76 @@ import errno
 import os
 import shutil
 import stat
+import tempfile
 import time
 import urllib.parse
 
-from zipeadito import plataforma
+from zipeadito import idiomas, plataforma
 from zipeadito.config import registrar
+from zipeadito.util import dentro_de, estado, tamano_carpeta, tamano_en_disco
 
 PROTEGIDAS = plataforma.protegidas()
+INTOCABLES = [os.path.realpath(c) for c in plataforma.intocables()]
 
 
 def _comprobar(ruta: str) -> str:
+    """Devuelve la ruta a borrar o lanza PermissionError. Niega las carpetas protegidas exactas,
+    tu carpeta personal y cualquier cosa dentro de las intocables (sistema, claves SSH/GPG)."""
     real = os.path.realpath(ruta)
     clave = os.path.normcase(os.path.normpath(real))
     if clave in PROTEGIDAS or plataforma.mismo_camino(real, os.path.realpath(os.path.expanduser("~"))):
         raise PermissionError(f"me niego a borrar {real}")
+    # Un enlace se borra él, no lo que apunta: lo que importa es dónde está el enlace.
+    objetivo = (os.path.join(os.path.realpath(os.path.dirname(os.path.abspath(ruta))), os.path.basename(ruta))
+                if os.path.islink(ruta) else real)
+    if any(dentro_de(objetivo, c) for c in INTOCABLES):
+        raise PermissionError(f"me niego a borrar {objetivo}: está en una carpeta del sistema o de claves")
     if os.path.islink(ruta):
-        return ruta  # se borra el enlace, no lo que apunta
+        return ruta
     return real
+
+
+def delicada(ruta: str) -> str | None:
+    """Por qué borrar `ruta` merece una confirmación extra, o None si es una carpeta tuya común.
+    Delicadas: lo que está en carpetas ocultas de tu carpeta personal (salvo ~/.cache, que es caché),
+    en carpetas de programas (~/Android, AppData, ~/Library…) y fuera de tu carpeta personal."""
+    real = os.path.realpath(ruta)
+    casa = os.path.realpath(plataforma.CASA)
+    if any(dentro_de(real, c) for c in (os.path.realpath(p) for p in plataforma.carpetas_de_programas())):
+        return "es de un programa"
+    if not dentro_de(real, casa):
+        if dentro_de(real, os.path.realpath(tempfile.gettempdir())):
+            return None
+        return "está fuera de tu carpeta personal"
+    partes = os.path.relpath(real, casa).split(os.sep)
+    if partes[0] == ".cache":
+        return None
+    if any(p.startswith(".") and p not in (".", "..") for p in partes):
+        return "está en una carpeta oculta que usa un programa"
+    return None
+
+
+def confirmar_delicada(preg, ruta: str) -> bool:
+    """True si se puede seguir: la ruta no es delicada o la persona confirmó de nuevo."""
+    razon = delicada(ruta)
+    if razon is None:
+        return True
+    return preg.si_no(f"  Ojo: {ruta} {idiomas.traducir(razon)}; borrarlo puede romper ese programa. ¿Seguro?")
+
+
+def _tamano(ruta: str) -> int:
+    try:
+        st = os.lstat(ruta)
+    except OSError:
+        return 0
+    if stat.S_ISDIR(st.st_mode):
+        return tamano_carpeta(ruta)
+    return tamano_en_disco(st)
+
+
+def registrar_borrado(accion: str, ruta: str, tam: int, destino: str) -> None:
+    """Anota fecha, acción, ruta, bytes y destino («definitivo» o dónde quedó en la papelera)."""
+    registrar(accion, ruta, str(tam), destino)
 
 
 def _forzar_permisos(func, ruta, _exc):
@@ -36,11 +89,12 @@ def _forzar_permisos(func, ruta, _exc):
 
 def borrar_definitivo(ruta: str) -> None:
     ruta = _comprobar(ruta)
+    tam = _tamano(ruta)
     if os.path.isdir(ruta) and not os.path.islink(ruta):
         shutil.rmtree(ruta, onexc=_forzar_permisos)
     else:
         os.remove(ruta)
-    registrar("borrado", ruta)
+    registrar_borrado("borrado", ruta, tam, "definitivo")
 
 
 def _punto_de_montaje(ruta: str) -> str:
@@ -90,9 +144,10 @@ def a_papelera(ruta: str) -> str:
     """Linux: papelera estándar (la que ven Dolphin o Nautilus), la del mismo disco que el archivo.
     Windows/Mac: papelera del sistema. Ojo: así no se libera espacio hasta vaciar la papelera."""
     ruta = _comprobar(ruta)
+    tam = _tamano(ruta)
     if not plataforma.ES_LINUX:
         destino = plataforma.a_papelera(ruta)
-        registrar("papelera", ruta)
+        registrar_borrado("papelera", ruta, tam, destino or "papelera")
         return destino
     base, top = _papelera_linux(ruta)
     files, info = os.path.join(base, "files"), os.path.join(base, "info")
@@ -115,5 +170,5 @@ def a_papelera(ruta: str) -> str:
             os.remove(os.path.join(info, destino + ".trashinfo"))
             raise
         shutil.move(ruta, os.path.join(files, destino))
-    registrar("papelera", ruta)
+    registrar_borrado("papelera", ruta, tam, os.path.join(files, destino))
     return os.path.join(files, destino)

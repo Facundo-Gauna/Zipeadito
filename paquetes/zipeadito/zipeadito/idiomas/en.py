@@ -1103,4 +1103,26 @@ FRASES = {
     'Listo:': 'Done:',
     'Comandos:': 'Commands:',
     'ruta fuera de la carpeta: {}': 'path outside the folder: {}',
+    # --- protección e historial ---
+    "me niego a borrar {}: está en una carpeta del sistema o de claves":
+        "I refuse to delete {}: it's inside a system or keys folder",
+    "es de un programa": "belongs to a program",
+    "está fuera de tu carpeta personal": "is outside your home folder",
+    "está en una carpeta oculta que usa un programa": "is inside a hidden folder a program uses",
+    "Ojo: {} {}; borrarlo puede romper ese programa. ¿Seguro?":
+        "Careful: {} {}; deleting it may break that program. Are you sure?",
+    "Todavía no hay nada anotado en {}": "Nothing logged yet in {}",
+    "Registro completo: {}": "Full log: {}",
+    "Muestra lo que Zipeadito borró, movió o comprimió (fecha, ruta, tamaño y destino)":
+        "Shows what Zipeadito deleted, moved or compressed (date, path, size and destination)",
+    "cuántas líneas mostrar (las últimas; por defecto 50)": "how many lines to show (the latest; default 50)",
+    "mostrar solo las líneas que contengan este texto (ej: una fecha o una ruta)":
+        "show only lines containing this text (e.g. a date or a path)",
+    "mandar las copias a la papelera": "send the copies to the trash",
+    "{}: lo dejo": "{}: leaving it",
+    "Movido a la papelera: {} (sigue ocupando espacio hasta que la vacíes)":
+        "Moved to the trash: {} (still takes up space until you empty it)",
+    "Lo dejo como está.": "Leaving it as is.",
+    "Ojo: estos archivos están en carpetas que usa un programa (ocultas, ~/Android, fuera de tu carpeta personal…). Borrarlos puede romper ese programa. ¿Los incluyo?":
+        "Careful: these files are in folders a program uses (hidden, ~/Android, outside your home folder…). Deleting them may break that program. Include them?",
 }

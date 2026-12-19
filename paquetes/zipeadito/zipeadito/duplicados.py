@@ -94,7 +94,7 @@ def resolver(grupos: list[list[str]], raiz: str, preg: Preguntas) -> int:
     print(negrita(f"\n{len(grupos)} grupo(s) de archivos repetidos; se podrían liberar {humano(total)}"))
     print(gris("Enlace duro = cada archivo sigue en su carpeta pero comparten el mismo contenido en disco; "
                "si editás uno, cambian todos."))
-    ahorro = 0
+    ahorro = a_papelera = 0
     for n, g in enumerate(grupos, 1):
         tam = os.path.getsize(g[0])
         print(negrita(f"\n{n}. {humano(tam)} × {len(g)} copias"))
@@ -103,6 +103,7 @@ def resolver(grupos: list[list[str]], raiz: str, preg: Preguntas) -> int:
         if preg.simular:
             continue
         accion = preg.opcion("  ¿Qué hago?", {"m": "dejar todo", "b": "borrar las copias",
+                                             "p": "mandar las copias a la papelera",
                                              "e": "reemplazar copias por enlaces duros",
                                              "s": "dejar de preguntar"}, "m")
         if accion == "s":
@@ -122,8 +123,15 @@ def resolver(grupos: list[list[str]], raiz: str, preg: Preguntas) -> int:
                 if not _iguales(original, copia):  # por si cambió mientras tanto
                     print(amarillo(f"  {copia} cambió, lo dejo"))
                     continue
+                if accion in ("b", "p") and not borrar.confirmar_delicada(preg, copia):
+                    print(amarillo(f"  {copia}: lo dejo"))
+                    continue
                 if accion == "b":
                     borrar.borrar_definitivo(copia)
+                elif accion == "p":
+                    borrar.a_papelera(copia)
+                    a_papelera += tam
+                    continue
                 else:
                     temporal = copia + ".zipeadito-enlace"
                     os.link(original, temporal)
@@ -135,6 +143,9 @@ def resolver(grupos: list[list[str]], raiz: str, preg: Preguntas) -> int:
         print(verde("  listo"))
     if preg.simular:
         print(amarillo("\n[simulación] No se tocó nada."))
-    elif ahorro:
-        print(negrita(verde(f"\nLiberado: {humano(ahorro)}")))
+    else:
+        if ahorro:
+            print(negrita(verde(f"\nLiberado: {humano(ahorro)}")))
+        if a_papelera:
+            print(amarillo(f"\nMovido a la papelera: {humano(a_papelera)} (sigue ocupando espacio hasta que la vacíes)"))
     return ahorro

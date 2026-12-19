@@ -684,6 +684,23 @@ def cmd_dependencias(args, cfg) -> int:
     return 0 if all(ok for _, ok in res) else 1
 
 
+def cmd_historial(args, cfg) -> int:
+    lineas = config.leer_registro()
+    if args.buscar:
+        lineas = [c for c in lineas if any(args.buscar.lower() in x.lower() for x in c)]
+    if not lineas:
+        print(gris(f"Todavía no hay nada anotado en {config.RUTA_REGISTRO}"))
+        return 0
+    for c in lineas[-args.n:]:
+        fecha, accion, detalle = (c + ["", "", ""])[:3]
+        extra = ""
+        if len(c) >= 5 and c[3].isdigit():
+            extra = gris(f"  {humano(int(c[3]))} → {c[4]}")
+        print(f"{gris(fecha)}  {negrita(accion):<10}  {detalle}{extra}")
+    print(gris(f"\nRegistro completo: {config.RUTA_REGISTRO}"))
+    return 0
+
+
 def cmd_config(args, cfg) -> int:
     ruta = config.crear_plantilla()
     print(f"Configuración: {ruta}")
@@ -839,6 +856,11 @@ def construir_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("dependencias", help="Muestra qué falta en esta compu y lo instala si querés")
     s.add_argument("--instalar", action="store_true", help="preguntar por cada cosa que falta e instalarla")
     s.set_defaults(func=cmd_dependencias)
+
+    s = sub.add_parser("historial", help="Muestra lo que Zipeadito borró, movió o comprimió (fecha, ruta, tamaño y destino)")
+    s.add_argument("-n", type=int, default=50, help="cuántas líneas mostrar (las últimas; por defecto 50)")
+    s.add_argument("--buscar", help="mostrar solo las líneas que contengan este texto (ej: una fecha o una ruta)")
+    s.set_defaults(func=cmd_historial)
 
     s = sub.add_parser("config", help="Crea la configuración y revisa qué herramientas faltan")
     s.set_defaults(func=cmd_config)

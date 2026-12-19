@@ -1112,16 +1112,24 @@ class App:
         if que == "borrar" and not self.dialogo_si_no(f"Última confirmación: se borran {humano(total)} y no hay vuelta "
                                                       "atrás. ¿Seguro?", False):
             return
+        delicadas = [r for r in rutas if borrar.delicada(r)]
+        if que != "drive" and delicadas and not self.dialogo_si_no(
+                "Ojo: estos archivos están en carpetas que usa un programa (ocultas, ~/Android, fuera de tu carpeta "
+                "personal…). Borrarlos puede romper ese programa. ¿Los incluyo?\n\n" + "\n".join(delicadas[:15]), False):
+            rutas = [r for r in rutas if r not in delicadas]
+            if not rutas:
+                return
         carpeta_drive, raiz = self.cfg["drive"]["carpeta"], self.inv.raiz
 
         def trabajo():
             from zipeadito.drive import Drive
             drive = Drive(remoto, carpeta_drive) if que == "drive" else None
-            liberado = 0
+            liberado = movido = 0
             for r in rutas:
                 try:
                     if que == "papelera":
                         print(f"  papelera: {borrar.a_papelera(r)}")
+                        movido += info[r].bytes
                     elif que == "borrar":
                         borrar.borrar_definitivo(r)
                         liberado += info[r].bytes
@@ -1137,6 +1145,8 @@ class App:
                     print(f"  no pude con {r}: {e}")
             if liberado:
                 print(f"Liberado: {humano(liberado)}")
+            if movido:
+                print(f"Movido a la papelera: {humano(movido)} (sigue ocupando espacio hasta que la vacíes)")
         self.en_segundo_plano({"papelera": "mandar a la papelera", "borrar": "borrar archivos",
                                "drive": "subir a Drive"}[que], trabajo, lambda _: self.escanear(self.umbral.get()))
 

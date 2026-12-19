@@ -174,7 +174,7 @@ def revisar_grandes(grandes: list[Grande], inv: Inventario, preg: Preguntas, dri
         print(verde("No encontré archivos grandes con ese umbral."))
         return 0
     print(negrita(f"\nArchivos grandes: {len(grandes)}, {humano(sum(g.bytes for g in grandes))}"))
-    liberado = 0
+    liberado = a_papelera = 0
     for i, g in enumerate(grandes, 1):
         print(f"{i:>3}. {negrita(humano(g.bytes)):>10}  {_rel(g.ruta, inv.raiz)}")
         acceso = hace(g.atime) if inv.atime_confiable else "?"
@@ -189,11 +189,15 @@ def revisar_grandes(grandes: list[Grande], inv: Inventario, preg: Preguntas, dri
         try:
             if r == "s":
                 break
+            if r in ("b", "p", "d") and not borrar.confirmar_delicada(preg, g.ruta):
+                print(amarillo("  Lo dejo como está."))
+                continue
             if r == "b" and preg.si_no(rojo(f"  Seguro? {os.path.basename(g.ruta)} no se puede recuperar.")):
                 borrar.borrar_definitivo(g.ruta)
                 liberado += g.bytes
             elif r == "p":
                 borrar.a_papelera(g.ruta)
+                a_papelera += g.bytes
                 print(amarillo("  En la papelera. El espacio se libera cuando la vacíes."))
             elif r == "d":
                 destino = drive.subir(g.ruta, relativo=_rel(os.path.dirname(g.ruta), inv.raiz))
@@ -204,6 +208,9 @@ def revisar_grandes(grandes: list[Grande], inv: Inventario, preg: Preguntas, dri
             print(rojo(f"  error: {e}"))
     if preg.simular:
         print(amarillo("\n[simulación] No se tocó ningún archivo."))
-    elif liberado:
-        print(negrita(verde(f"Liberado: {humano(liberado)}")))
+    else:
+        if liberado:
+            print(negrita(verde(f"Liberado: {humano(liberado)}")))
+        if a_papelera:
+            print(amarillo(f"Movido a la papelera: {humano(a_papelera)} (sigue ocupando espacio hasta que la vacíes)"))
     return liberado

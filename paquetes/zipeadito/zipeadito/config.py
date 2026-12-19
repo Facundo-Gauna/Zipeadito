@@ -260,11 +260,22 @@ def guardar(cfg: dict, ruta: str | None = None) -> str:
     return ruta
 
 
-def registrar(accion: str, detalle: str) -> None:
-    """Deja constancia de cada cambio real en disco."""
+def registrar(accion: str, detalle: str, *extra: str) -> None:
+    """Deja constancia de cada cambio real en disco: fecha, acción, detalle y columnas extra
+    (los borrados agregan tamaño en bytes y destino), separados por tabulador."""
+    columnas = [time.strftime('%Y-%m-%d %H:%M:%S'), accion, detalle, *extra]
     try:
         os.makedirs(os.path.dirname(RUTA_REGISTRO), exist_ok=True)
         with open(RUTA_REGISTRO, "a", encoding="utf-8") as f:
-            f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')}\t{accion}\t{detalle}\n")
+            f.write("\t".join(c.replace("\t", " ").replace("\n", " ") for c in columnas) + "\n")
     except OSError:
         pass
+
+
+def leer_registro() -> list[list[str]]:
+    """Las líneas del registro, cada una partida en columnas (las viejas tienen 3, los borrados 5)."""
+    try:
+        with open(RUTA_REGISTRO, encoding="utf-8", errors="replace") as f:
+            return [linea.rstrip("\n").split("\t") for linea in f if linea.strip()]
+    except OSError:
+        return []

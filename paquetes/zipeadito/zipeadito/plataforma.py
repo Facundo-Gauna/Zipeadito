@@ -73,6 +73,31 @@ def protegidas() -> set[str]:
     return base
 
 
+def intocables() -> list[str]:
+    """Carpetas en las que no se borra nada, ni ellas ni lo que tienen adentro (protegidas() solo
+    cuida la carpeta exacta). Incluye las claves de SSH y GPG de tu carpeta personal."""
+    claves = [os.path.join(CASA, ".ssh"), os.path.join(CASA, ".gnupg")]
+    if ES_WINDOWS:
+        sistema = _env("SYSTEMDRIVE", "C:") + "\\"
+        return claves + [os.path.join(sistema, "Windows"),
+                         _env("ProgramFiles", os.path.join(sistema, "Program Files")),
+                         _env("ProgramFiles(x86)", os.path.join(sistema, "Program Files (x86)"))]
+    base = ["/usr", "/etc", "/boot", "/bin", "/sbin", "/lib", "/lib64", "/var/lib", "/proc", "/sys", "/dev"]
+    if ES_MAC:
+        base += ["/System", "/private/etc", "/private/var/db"]
+    return claves + base
+
+
+def carpetas_de_programas() -> list[str]:
+    """Carpetas de tu carpeta personal que administran programas (además de las ocultas): borrar
+    algo adentro puede romper el programa, así que se pide una confirmación extra."""
+    if ES_WINDOWS:
+        return [os.path.join(CASA, "AppData")]
+    if ES_MAC:
+        return [os.path.join(CASA, "Library"), os.path.join(CASA, "Applications")]
+    return [os.path.join(CASA, "Android"), os.path.join(CASA, "snap")]
+
+
 def carpetas_de_sistema() -> list[str]:
     """Carpetas que el escaneo no recorre: son del sistema o de programas, no proyectos tuyos
     (en Windows AppData no es oculta y en Mac ~/Library pesa mucho y no es tuya para tocar)."""
@@ -84,7 +109,9 @@ def carpetas_de_sistema() -> list[str]:
                 _env("ProgramData", os.path.join(sistema, "ProgramData"))]
     if ES_MAC:
         return [os.path.join(CASA, "Library"), "/System", "/Library", "/private", "/Applications"]
-    return ["/proc", "/sys", "/dev", "/run", "/usr", "/boot", "/etc", "/var/lib", "/snap"]
+    # ~/Android: el SDK de Android Studio pesa gigas y no es tuyo para borrar a mano.
+    return ["/proc", "/sys", "/dev", "/run", "/usr", "/boot", "/etc", "/var/lib", "/snap",
+            os.path.join(CASA, "Android")]
 
 
 def mismo_camino(a: str, b: str) -> bool:
