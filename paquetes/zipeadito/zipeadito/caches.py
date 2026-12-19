@@ -28,6 +28,7 @@ class Cache:
     donde: list[str] = field(default_factory=list)      # comando que dice dónde está la caché
     sistemas: tuple[str, ...] = ("Linux", "Windows", "macOS")
     tamano_conocido: int | None = None    # si ya se sabe cuánto ocupa, no se miden carpetas
+    huerfanos: list[str] = field(default_factory=list)  # nombres al final de `comando`; se revisan antes de borrar
 
     def disponible(self) -> bool:
         if plataforma.NOMBRE_SO not in self.sistemas:
@@ -77,7 +78,8 @@ def catalogo() -> list[Cache]:
               nota="se vuelven a descargar al actualizar", sistemas=L),
         *([Cache("Paquetes huérfanos (dependencias que nadie usa)", [],
                  ["sudo", "pacman", "-Rns", "--noconfirm", *huerfanos], "pacman", True,
-                 "se desinstalan: " + ", ".join(huerfanos), tamano_conocido=tam_huerfanos, sistemas=L)]
+                 "se desinstalan: " + ", ".join(huerfanos), tamano_conocido=tam_huerfanos,
+                 huerfanos=list(huerfanos), sistemas=L)]
           if huerfanos else []),
         Cache("Registros del sistema (journal) por encima de 200 MB", [],
               ["sudo", "journalctl", "--vacuum-size=200M"], "journalctl", True,
@@ -99,9 +101,11 @@ def catalogo() -> list[Cache]:
               nota="índices; se reconstruyen al abrir los proyectos", sistemas=L),
         Cache("Caché de wine y winetricks", [H("~/.cache/wine"), H("~/.cache/winetricks")], vaciar_rutas=True,
               nota="instaladores descargados; se vuelven a bajar", sistemas=L),
-        Cache("Modelos de HuggingFace", [H("~/.cache/huggingface")], vaciar_rutas=True,
+        Cache("Modelos de HuggingFace",
+              [H("~/.cache/huggingface/hub"), H("~/.cache/huggingface/datasets"), H("~/.cache/huggingface/xet")],
+              vaciar_rutas=True,
               nota="son modelos de IA: pueden ser gigas y se vuelven a bajar al usarlos", sistemas=L),
-        Cache("Caché de pub (Dart/Flutter)", [H("~/.pub-cache")], vaciar_rutas=True,
+        Cache("Caché de pub (Dart/Flutter)", [H("~/.pub-cache/hosted"), H("~/.pub-cache/git")], vaciar_rutas=True,
               nota="se vuelve a bajar al compilar", sistemas=L),
         Cache("Papelera", [H("~/.local/share/Trash/files"), H("~/.local/share/Trash/info")],
               vaciar_rutas=True, nota="lo que está en la papelera se pierde para siempre", sistemas=L),
@@ -219,6 +223,15 @@ def encontrar() -> list[tuple[Cache, int, str]]:
 def limpiar(c: Cache, tam: int = 0) -> int:
     """Vacía una caché (ya confirmada). Devuelve los bytes liberados; lanza OSError si no se pudo."""
     if c.comando:
+        if c.huerfanos:
+            # La lista se armó hace rato: borrar solo lo que sigue siendo huérfano ahora.
+            ahora = set(pacman.orfanos())
+            quedan = [n for n in c.huerfanos if n in ahora]
+            if not quedan:
+                print(gris(idiomas.traducir("Ya no quedan huérfanos para desinstalar.")))
+                return 0
+            c = Cache(**{**c.__dict__, "comando": c.comando[:len(c.comando) - len(c.huerfanos)] + quedan,
+                         "huerfanos": quedan})
         cmd = comando_real(c)
         if cmd is None:
             raise OSError(f"necesita tu contraseña: corrélo en una terminal: {' '.join(c.comando)}")

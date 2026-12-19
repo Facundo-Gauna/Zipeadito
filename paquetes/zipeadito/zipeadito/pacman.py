@@ -60,6 +60,22 @@ def pacnew() -> list[str]:
     return _salida(["find", "/etc", "-xdev", "(", "-name", "*.pacnew", "-o", "-name", "*.pacsave", ")"]).split()
 
 
+def que_se_borraria(nombres: list[str]) -> list[str]:
+    """Todo lo que `pacman -Rns` borraría (los pedidos y sus dependientes), como «nombre versión».
+    No necesita root. Lanza OSError con lo que dijo pacman si no se puede (ej: lo necesita otro paquete)."""
+    prog = hay("pacman")
+    if not prog:
+        raise OSError("pacman no está instalado")
+    try:
+        r = subprocess.run([prog, "-Rns", "--print", "--print-format", "%n %v", *nombres],
+                           capture_output=True, text=True, timeout=120, env={**os.environ, "LC_ALL": "C"})
+    except (OSError, subprocess.TimeoutExpired) as e:
+        raise OSError(str(e)) from e
+    if r.returncode != 0:
+        raise OSError((r.stderr or "").strip() or "pacman terminó con error")
+    return [l.strip() for l in r.stdout.splitlines() if l.strip()]
+
+
 def desinstalar(nombres: list[str], preg: Preguntas) -> bool:
     """`sudo pacman -Rns` de esos paquetes (en la ventana, con pkexec). Pacman muestra los dependientes
     y pide su propia confirmación. True si salió bien."""

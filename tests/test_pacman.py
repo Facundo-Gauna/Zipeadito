@@ -34,8 +34,10 @@ Installed Size  : 300.00 B
 class PacmanFalso:
     """Reemplaza subprocess.run en pacman.py: responde según el comando y apunta lo que se llamó."""
 
-    def __init__(self, orfanos="", explicitos="alfa\ngamma\n", foraneos="delta\n"):
+    def __init__(self, orfanos="", explicitos="alfa\ngamma\n", foraneos="delta\n", borraria=None, fallo=""):
         self.llamadas = []
+        self.orfanos_despues = None   # si se pone, `pacman -Qdtq` devuelve esto a partir de la 2.ª vez
+        self.borraria, self.fallo = borraria, fallo
         self.orfanos, self.explicitos, self.foraneos = orfanos, explicitos, foraneos
 
     def __call__(self, cmd, *a, **k):
@@ -43,8 +45,15 @@ class PacmanFalso:
         nombre = os.path.basename(cmd[0])
         sal = ""
         if nombre == "pacman":
-            if cmd[1] == "-Qdtq":
+            if cmd[1] == "-Rns" and "--print" in cmd:
+                if self.fallo:
+                    return subprocess.CompletedProcess(cmd, 1, "", self.fallo)
+                pedidos = [x for x in cmd[cmd.index("%n %v") + 1:]]
+                sal = self.borraria if self.borraria is not None else "".join(f"{n} 1.0-1\n" for n in pedidos)
+            elif cmd[1] == "-Qdtq":
                 sal = self.orfanos
+                if self.orfanos_despues is not None:
+                    self.orfanos = self.orfanos_despues
             elif cmd[1] == "-Qeq":
                 sal = self.explicitos
             elif cmd[1] == "-Qmq":
@@ -118,6 +127,14 @@ class Tamanos(unittest.TestCase):
         self.assertEqual(por["delta"][2:], (False, True))    # AUR
 
 
+class TamanosComa(unittest.TestCase):
+    def test_coma_decimal_mib(self):
+        salida = "Name            : x\nInstalled Size  : 1,50 MiB\n"
+        r = subprocess.CompletedProcess([], 0, salida, "")
+        with mock.patch.object(pacman.subprocess, "run", return_value=r), mock.patch.object(pacman, "hay", lambda p: "/x/" + p):
+            self.assertEqual(pacman.tamanos(["x"]), {"x": int(1.5 * 1024 ** 2)})
+
+
 class ParseSeleccion(unittest.TestCase):
     def test_rangos_y_lista(self):
         self.assertEqual(parse_seleccion("1,3,5-7", 10), [1, 3, 5, 6, 7])
@@ -162,6 +179,46 @@ class Orfanos(unittest.TestCase):
         self.assertEqual(falso.llamadas, [])
 
 
+class OrfanosAlLimpiar(Base):
+    def _entrada(self, falso):
+        with contextlib.ExitStack() as st:
+            for p in con_pacman(falso):
+                st.enter_context(p)
+            return next(c for c in caches.catalogo() if "huérfanos" in c.nombre.lower())
+
+    def _limpiar(self, falso, entrada):
+        with contextlib.ExitStack() as st:
+            for p in con_pacman(falso):
+                st.enter_context(p)
+            run = st.enter_context(mock.patch.object(caches, "correr_mostrando", return_value=0))
+            with contextlib.redirect_stdout(io.StringIO()) as sal:
+                caches.limpiar(entrada, 100)
+        return run, sal.getvalue()
+
+    @unittest.skipUnless(plataforma.ES_LINUX, "pacman es de Linux")
+    def test_comando_termina_con_los_nombres(self):
+        e = self._entrada(PacmanFalso(orfanos="a\nb\n"))
+        self.assertEqual(e.comando[-4:], ["-Rns", "--noconfirm", "a", "b"])
+
+    @unittest.skipUnless(plataforma.ES_LINUX, "pacman es de Linux")
+    def test_solo_borra_los_que_siguen_huerfanos(self):
+        falso = PacmanFalso(orfanos="a\nb\n")
+        e = self._entrada(falso)
+        falso.orfanos = "b\nc\n"
+        run, _ = self._limpiar(falso, e)
+        run.assert_called_once()
+        self.assertEqual(run.call_args[0][0][-3:], ["-Rns", "--noconfirm", "b"])
+
+    @unittest.skipUnless(plataforma.ES_LINUX, "pacman es de Linux")
+    def test_si_ya_no_hay_ninguno_no_corre_nada(self):
+        falso = PacmanFalso(orfanos="a\nb\n")
+        e = self._entrada(falso)
+        falso.orfanos = ""
+        run, sal = self._limpiar(falso, e)
+        run.assert_not_called()
+        self.assertIn("huérfanos", sal)
+
+
 class CachesNuevas(unittest.TestCase):
     @unittest.skipUnless(plataforma.ES_LINUX, "rutas de Linux")
     def test_estan_en_el_catalogo(self):
@@ -178,6 +235,32 @@ class CachesNuevas(unittest.TestCase):
         self.assertEqual(core.comando[0], "sudo")
         self.assertIn("/var/lib/systemd/coredump", core.comando)
         self.assertTrue(core.admin)
+
+    @unittest.skipUnless(plataforma.ES_LINUX, "rutas de Linux")
+    def test_huggingface_no_toca_los_tokens(self):
+        with mock.patch.object(caches, "hay", lambda p: None):
+            hf = next(c for c in caches.catalogo() if "HuggingFace" in c.nombre)
+        raiz = os.path.expanduser("~/.cache/huggingface")
+        self.assertNotIn(raiz, [r.rstrip("/") for r in hf.rutas])
+        self.assertTrue(all(r.startswith(raiz + os.sep) for r in hf.rutas))
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp)
+        for sub in ("hub", "datasets"):
+            os.makedirs(os.path.join(tmp, sub, "x"))
+        for f in ("token", "stored_tokens"):
+            with open(os.path.join(tmp, f), "w") as fh:
+                fh.write("secreto")
+        hf.rutas = [r.replace(raiz, tmp) for r in hf.rutas]
+        caches.limpiar(hf)
+        self.assertEqual(sorted(os.listdir(tmp)), ["datasets", "hub", "stored_tokens", "token"])
+        self.assertEqual(os.listdir(os.path.join(tmp, "hub")), [])
+
+    @unittest.skipUnless(plataforma.ES_LINUX, "rutas de Linux")
+    def test_pub_no_toca_las_herramientas_activadas(self):
+        with mock.patch.object(caches, "hay", lambda p: None):
+            pub = next(c for c in caches.catalogo() if "pub" in c.nombre.lower())
+        base = os.path.expanduser("~/.pub-cache")
+        self.assertEqual(sorted(pub.rutas), [os.path.join(base, "git"), os.path.join(base, "hosted")])
 
     def test_las_de_antes_siguen_igual(self):
         with mock.patch.object(caches, "hay", lambda p: None):
@@ -221,7 +304,7 @@ class ComandoPaquetes(Base):
         falso = PacmanFalso()
         codigo, sal = self.correr(falso, "paquetes", "--desinstalar", "--simular", entradas=["1,3", "s"])
         self.assertEqual(codigo, 0)
-        self.assertEqual(falso.con("-Rns"), [])
+        self.assertEqual([c for c in falso.con("-Rns") if "--print" not in c], [])
         self.mock_correr.assert_not_called()
         self.assertIn("-Rns", sal)
 
@@ -248,6 +331,48 @@ class ComandoPaquetes(Base):
 
 
 
+    def test_0_99_x_no_desinstala_nada(self):
+        with mock.patch.object(pacman, "desinstalar") as des:
+            codigo, _ = self.correr(PacmanFalso(), "paquetes", "--desinstalar", entradas=["0,99,x"])
+        self.assertEqual(codigo, 0)
+        des.assert_not_called()
+
+    def test_muestra_todo_lo_que_se_borraria_y_la_cuenta(self):
+        falso = PacmanFalso(borraria="gamma 1.0-1\nbeta 2.0-1\nlibextra 3.1-2\n")
+        preguntas = []
+        with mock.patch.object(Preguntas, "si_no", lambda s, t, d=False: preguntas.append(t) or True):
+            codigo, sal = self.correr(falso, "paquetes", "--desinstalar", entradas=["1,3"])
+        self.assertEqual(codigo, 0)
+        dry = [c for c in falso.con("-Rns") if "--print" in c]
+        self.assertEqual(len(dry), 1)
+        self.assertEqual(dry[0][-3:], ["%n %v", "gamma", "beta"][-3:])
+        self.assertIn("--print-format", dry[0])
+        self.assertIn("libextra 3.1-2", sal)
+        self.assertIn("3", preguntas[0])
+        self.mock_correr.assert_called_once()
+
+    def test_si_la_simulacion_de_pacman_falla_no_ofrece_desinstalar(self):
+        falso = PacmanFalso(fallo="error: failed to prepare transaction (could not satisfy dependencies)")
+        preguntas = []
+        with mock.patch.object(Preguntas, "si_no", lambda s, t, d=False: preguntas.append(t) or True):
+            codigo, sal = self.correr(falso, "paquetes", "--desinstalar", entradas=["1"])
+        self.assertNotEqual(codigo, 0)
+        self.assertIn("could not satisfy dependencies", sal)
+        self.assertEqual(preguntas, [])
+        self.mock_correr.assert_not_called()
+
+    def test_tipo_en_ingles(self):
+        from zipeadito import idiomas
+        self.addCleanup(idiomas.activar, idiomas.ACTUAL)
+        codigo, sal = self.correr(PacmanFalso(), "--idioma", "en", "paquetes")
+        self.assertEqual(codigo, 0)
+        fila = next(l for l in sal.splitlines() if "delta" in l)
+        self.assertIn("AUR dependency", fila)
+        self.assertNotIn("dependencia", fila)
+        self.assertIn("explicit", sal)
+        self.assertNotIn("explícito", sal)
+
+
 class SinTerminal(unittest.TestCase):
     def test_en_la_ventana_usa_pkexec_y_noconfirm(self):
         from zipeadito import caches
@@ -257,10 +382,6 @@ class SinTerminal(unittest.TestCase):
                 mock.patch.object(pacman, "registrar"):
             self.assertTrue(pacman.desinstalar(["a", "b"], Preguntas()))
         self.assertEqual(llamados, [["/usr/bin/pkexec", "/usr/bin/pacman", "-Rns", "--noconfirm", "a", "b"]])
-
-
-if __name__ == "__main__":
-    unittest.main()
 
 
 class MedirPaccache(unittest.TestCase):
@@ -289,3 +410,7 @@ class MedirPaccache(unittest.TestCase):
             entradas = {c.nombre: c for c in caches.catalogo()}
         self.assertEqual(entradas["Paquetes descargados de pacman"].medir_con, ["paccache", "-dk1"])
         self.assertEqual(entradas["Paquetes de pacman ya desinstalados"].medir_con, ["paccache", "-duk0"])
+
+
+if __name__ == "__main__":
+    unittest.main()

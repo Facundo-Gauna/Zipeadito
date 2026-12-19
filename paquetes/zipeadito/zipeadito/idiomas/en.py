@@ -1160,4 +1160,9 @@ FRASES = {
     "necesita tu contraseña: corrélo en una terminal: sudo pacman -Rns": "needs your password: run it in a terminal: sudo pacman -Rns",
     "pacman terminó con error": "pacman finished with an error",
     "Listo.": "Done.",
+    "Ya no quedan huérfanos para desinstalar.": "There are no orphans left to uninstall.",
+    "No se puede desinstalar así: no desinstalo nada.": "Cannot uninstall like this: I'm not uninstalling anything.",
+    "Pacman borraría estos paquetes (incluye lo que depende de ellos):": "Pacman would remove these packages (including what depends on them):",
+    "¿Desinstalo estos {} paquetes?": "Uninstall these {} packages?",
+    "pacman no está instalado": "pacman is not installed",
 }

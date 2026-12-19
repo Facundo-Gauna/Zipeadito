@@ -710,8 +710,9 @@ def cmd_paquetes(args, cfg) -> int:
     filas = filas[:args.n]
     print(negrita("Paquetes por tamaño instalado"))
     for i, (nombre, tam, explicito, aur) in enumerate(filas, 1):
-        tipo = ("AUR " if aur else "") + ("explícito" if explicito else "dependencia")
-        print(f"{i:>4}  {humano(tam):>9}  {nombre:<32} {gris(idiomas.traducir(tipo))}")
+        tipo = " ".join(([idiomas.traducir("AUR")] if aur else [])
+                        + [idiomas.traducir("explícito" if explicito else "dependencia")])
+        print(f"{i:>4}  {humano(tam):>9}  {nombre:<32} {gris(tipo)}")
     print(f"Total: {len(todos)} paquetes, {humano(sum(f[1] for f in todos))}")
     viejos = pacman.pacnew()
     if viejos:
@@ -727,10 +728,19 @@ def cmd_paquetes(args, cfg) -> int:
         return 0
     nombres = [filas[i - 1][0] for i in elegidos]
     print("Se ejecutará: pacman -Rns " + " ".join(nombres))
+    try:
+        todo = pacman.que_se_borraria(nombres)
+    except OSError as e:
+        print(rojo(str(e)))
+        print(rojo("No se puede desinstalar así: no desinstalo nada."))
+        return 1
+    print(negrita("Pacman borraría estos paquetes (incluye lo que depende de ellos):"))
+    for linea in todo:
+        print(f"  {linea}")
     if preg.simular:
         print(gris("(simulación: no se desinstaló nada)"))
         return 0
-    if not preg.si_no("¿Desinstalo estos paquetes?"):
+    if not preg.si_no(f"¿Desinstalo estos {len(todo)} paquetes?"):
         return 0
     if pacman.desinstalar(nombres, preg):
         print(verde("Listo."))
