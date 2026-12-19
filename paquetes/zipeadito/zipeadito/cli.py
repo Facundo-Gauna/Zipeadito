@@ -8,11 +8,11 @@ import sys
 import time
 
 from zipeadito import (__version__, archivado, archivados, caches, config, duplicados, gitinfo, ia, idiomas,
-                       limpieza, medios, organizar, vigilar)
+                       limpieza, medios, organizar, pacman, vigilar)
 from zipeadito import borrar as borrado
 from zipeadito.escaneo import Escaner, Inventario, Proyecto
 from zipeadito.util import (Preguntas, dentro_de, edad_texto, amarillo, gris, hace, humano, negrita, parse_edad,
-                            parse_tamano, punto_de_pausa, rojo, uso_disco, verde)
+                            parse_seleccion, parse_tamano, punto_de_pausa, rojo, uso_disco, verde)
 
 
 # --- helpers ----------------------------------------------------------------------
@@ -701,6 +701,42 @@ def cmd_historial(args, cfg) -> int:
     return 0
 
 
+def cmd_paquetes(args, cfg) -> int:
+    if not pacman.disponible():
+        print(rojo("Esto solo funciona en Arch Linux y derivadas (no encontré pacman)."))
+        return 1
+    todos = pacman.listar()
+    filas = [f for f in todos if f[2]] if args.explicitos else todos
+    filas = filas[:args.n]
+    print(negrita("Paquetes por tamaño instalado"))
+    for i, (nombre, tam, explicito, aur) in enumerate(filas, 1):
+        tipo = ("AUR " if aur else "") + ("explícito" if explicito else "dependencia")
+        print(f"{i:>4}  {humano(tam):>9}  {nombre:<32} {gris(idiomas.traducir(tipo))}")
+    print(f"Total: {len(todos)} paquetes, {humano(sum(f[1] for f in todos))}")
+    viejos = pacman.pacnew()
+    if viejos:
+        print(amarillo(f"\nHay {len(viejos)} archivos .pacnew/.pacsave en /etc (configuraciones nuevas sin aplicar):"))
+        for v in viejos:
+            print(f"  {v}")
+    if not args.desinstalar:
+        return 0
+    preg = Preguntas(simular=args.simular)
+    elegidos = parse_seleccion(preg.texto("\n¿Cuáles desinstalo? (ej: 1,3,5-7; Enter = ninguno):"), len(filas))
+    if not elegidos:
+        print(gris("No elegiste ninguno."))
+        return 0
+    nombres = [filas[i - 1][0] for i in elegidos]
+    print("Se ejecutará: pacman -Rns " + " ".join(nombres))
+    if preg.simular:
+        print(gris("(simulación: no se desinstaló nada)"))
+        return 0
+    if not preg.si_no("¿Desinstalo estos paquetes?"):
+        return 0
+    if pacman.desinstalar(nombres, preg):
+        print(verde("Listo."))
+    return 0
+
+
 def cmd_config(args, cfg) -> int:
     ruta = config.crear_plantilla()
     print(f"Configuración: {ruta}")
@@ -861,6 +897,13 @@ def construir_parser() -> argparse.ArgumentParser:
     s.add_argument("-n", type=int, default=50, help="cuántas líneas mostrar (las últimas; por defecto 50)")
     s.add_argument("--buscar", help="mostrar solo las líneas que contengan este texto (ej: una fecha o una ruta)")
     s.set_defaults(func=cmd_historial)
+
+    s = sub.add_parser("paquetes", help="Lista los paquetes de pacman por tamaño y permite desinstalarlos (solo Arch)")
+    s.add_argument("-n", type=int, default=25, help="cuántos paquetes mostrar (por defecto 25)")
+    s.add_argument("--explicitos", action="store_true", help="solo los que instalaste vos (no dependencias)")
+    s.add_argument("--desinstalar", action="store_true", help="elegir cuáles desinstalar (pacman -Rns)")
+    s.add_argument("--simular", action="store_true", help="mostrar lo que haría sin desinstalar nada")
+    s.set_defaults(func=cmd_paquetes)
 
     s = sub.add_parser("config", help="Crea la configuración y revisa qué herramientas faltan")
     s.set_defaults(func=cmd_config)

@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 
 import sys
 
-from zipeadito import borrar, idiomas, plataforma
+from zipeadito import borrar, idiomas, pacman, plataforma
 from zipeadito.config import registrar
 from zipeadito.util import Preguntas, correr_mostrando, es_terminal, gris, hay, humano, negrita, rojo, tamano_carpeta, verde
 
@@ -27,6 +27,7 @@ class Cache:
     medir_con: list[str] = field(default_factory=list)  # comando que informa el tamaño
     donde: list[str] = field(default_factory=list)      # comando que dice dónde está la caché
     sistemas: tuple[str, ...] = ("Linux", "Windows", "macOS")
+    tamano_conocido: int | None = None    # si ya se sabe cuánto ocupa, no se miden carpetas
 
     def disponible(self) -> bool:
         if plataforma.NOMBRE_SO not in self.sistemas:
@@ -57,6 +58,8 @@ def catalogo() -> list[Cache]:
     local = os.environ.get("LOCALAPPDATA", H("~/AppData/Local"))
     unidad = os.environ.get("SYSTEMDRIVE", "C:") + "\\"
     ps = ["powershell", "-NoProfile", "-NonInteractive", "-Command"]
+    huerfanos = pacman.orfanos() if hay("pacman") and plataforma.NOMBRE_SO == "Linux" else []
+    tam_huerfanos = sum(pacman.tamanos(huerfanos).values()) if huerfanos else None
     return [
         # --- Arch / Linux ---
         Cache("Paquetes descargados de pacman", ["/var/cache/pacman/pkg"],
@@ -64,19 +67,42 @@ def catalogo() -> list[Cache]:
               "pacman", True,
               "deja la última versión de cada paquete instalado" if paccache
               else "borra los paquetes que ya no están instalados (instalá pacman-contrib para paccache)",
-              sistemas=L),
+              medir_con=["paccache", "-dk1"] if paccache else [], sistemas=L),
         Cache("Paquetes de pacman ya desinstalados", ["/var/cache/pacman/pkg"],
               ["sudo", "paccache", "-ruk0"], "paccache", True, "solo paquetes que ya no tenés instalados",
-              sistemas=L),
+              medir_con=["paccache", "-duk0"], sistemas=L),
         Cache("Compilaciones de AUR (yay)", [H("~/.cache/yay")], vaciar_rutas=True,
               nota="se vuelven a descargar al actualizar", sistemas=L),
         Cache("Compilaciones de AUR (paru)", [H("~/.cache/paru/clone")], vaciar_rutas=True,
               nota="se vuelven a descargar al actualizar", sistemas=L),
+        *([Cache("Paquetes huérfanos (dependencias que nadie usa)", [],
+                 ["sudo", "pacman", "-Rns", "--noconfirm", *huerfanos], "pacman", True,
+                 "se desinstalan: " + ", ".join(huerfanos), tamano_conocido=tam_huerfanos, sistemas=L)]
+          if huerfanos else []),
         Cache("Registros del sistema (journal) por encima de 200 MB", [],
               ["sudo", "journalctl", "--vacuum-size=200M"], "journalctl", True,
               medir_con=["journalctl", "--disk-usage"], sistemas=L),
         Cache("Miniaturas de imágenes", [H("~/.cache/thumbnails")], vaciar_rutas=True,
               nota="se regeneran solas", sistemas=L),
+        Cache("Volcados de memoria (coredumps)", ["/var/lib/systemd/coredump"],
+              ["sudo", "find", "/var/lib/systemd/coredump", "-mindepth", "1", "-delete"], "find", True,
+              "restos de programas que se cerraron mal", sistemas=L),
+        Cache("Cachés de shaders (juegos y gráficos)",
+              [H("~/.cache/mesa_shader_cache"), H("~/.cache/nvidia"), H("~/.cache/radv_builtin_shaders"),
+               H("~/.cache/AMD")], vaciar_rutas=True,
+              nota="se regeneran solas; el primer arranque de un juego puede tardar más", sistemas=L),
+        Cache("Cachés de navegadores",
+              [H("~/.cache/mozilla"), H("~/.cache/google-chrome"), H("~/.cache/chromium"),
+               H("~/.cache/BraveSoftware"), H("~/.cache/qutebrowser")], vaciar_rutas=True,
+              nota="cerrá el navegador antes; no toca tus perfiles ni contraseñas", sistemas=L),
+        Cache("Caché de JetBrains (IDEs)", [H("~/.cache/JetBrains")], vaciar_rutas=True,
+              nota="índices; se reconstruyen al abrir los proyectos", sistemas=L),
+        Cache("Caché de wine y winetricks", [H("~/.cache/wine"), H("~/.cache/winetricks")], vaciar_rutas=True,
+              nota="instaladores descargados; se vuelven a bajar", sistemas=L),
+        Cache("Modelos de HuggingFace", [H("~/.cache/huggingface")], vaciar_rutas=True,
+              nota="son modelos de IA: pueden ser gigas y se vuelven a bajar al usarlos", sistemas=L),
+        Cache("Caché de pub (Dart/Flutter)", [H("~/.pub-cache")], vaciar_rutas=True,
+              nota="se vuelve a bajar al compilar", sistemas=L),
         Cache("Papelera", [H("~/.local/share/Trash/files"), H("~/.local/share/Trash/info")],
               vaciar_rutas=True, nota="lo que está en la papelera se pierde para siempre", sistemas=L),
         Cache("Flatpak (runtimes sin usar)", [], ["flatpak", "uninstall", "--unused", "-y"], "flatpak",
@@ -122,6 +148,8 @@ def catalogo() -> list[Cache]:
 
 def medir(c: Cache) -> tuple[int, str]:
     """(bytes, texto). Si no hay nada que limpiar o el programa no responde, (0, "")."""
+    if c.tamano_conocido is not None:
+        return c.tamano_conocido, ""
     if c.medir_con:
         if not hay(c.medir_con[0]):
             return 0, ""
@@ -132,6 +160,9 @@ def medir(c: Cache) -> tuple[int, str]:
         if r.returncode != 0:        # ej: Docker instalado pero apagado
             return 0, ""
         texto = r.stdout.strip()
+        if c.medir_con[0] == "paccache":  # simulación: «disk space saved: 4.14 GiB»
+            m = re.search(r"disk space saved:\s*([\d.]+)\s*([KMGT]?)i?B", texto)
+            return (int(float(m.group(1)) * 1024 ** "_KMGT".index(m.group(2) or "_")), "") if m else (0, "")
         m = re.search(r"take up ([\d.]+)\s*([KMGT]?)", texto)   # journalctl --disk-usage
         if m:
             tam = int(float(m.group(1)) * 1024 ** "_KMGT".index(m.group(2) or "_"))

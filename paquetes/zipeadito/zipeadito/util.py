@@ -69,6 +69,19 @@ def parse_tamano(s: str) -> int:
 _DIAS = {"d": 1, "s": 7, "w": 7, "m": 30, "a": 365, "y": 365}
 
 
+def parse_seleccion(texto: str, maximo: int) -> list[int]:
+    """'1,3,5-7' -> [1, 3, 5, 6, 7]. Ignora lo que está fuera de 1..maximo y lo que no se entiende."""
+    res: list[int] = []
+    for parte in texto.replace(" ", "").split(","):
+        a, sep, z = parte.partition("-")
+        if not (a.isdigit() and (not sep or z.isdigit())):
+            continue
+        for n in range(int(a), int(z or a) + 1):
+            if 1 <= n <= maximo and n not in res:
+                res.append(n)
+    return res
+
+
 def parse_edad(s: str) -> float:
     """'6m' (meses), '1a' (año), '30d', '2s' (semanas) -> segundos."""
     m = _EDAD.fullmatch(_sin_espacios(s).lower())
