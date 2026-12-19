@@ -108,7 +108,21 @@ def textos() -> dict[str, list[str]]:
     return out
 
 
+def idiomas_disponibles() -> list[str]:
+    carpeta = os.path.join(CARPETAS[0], "idiomas")
+    return sorted(n[:-3] for n in os.listdir(carpeta) if n.endswith(".py") and n != "__init__.py")
+
+
+def _validar(idioma: str) -> str:
+    """Solo acepta un idioma que ya tenga su catálogo (nada de rutas armadas con lo que se escribe)."""
+    disponibles = idiomas_disponibles()
+    if idioma not in disponibles:
+        raise SystemExit(f"idioma desconocido: {idioma!r}; hay: {', '.join(disponibles)}")
+    return disponibles[disponibles.index(idioma)]
+
+
 def catalogo(idioma: str) -> dict:
+    idioma = _validar(idioma)
     sys.path.insert(0, CARPETAS[0].rsplit(os.sep, 1)[0])
     import importlib
     return importlib.import_module(f"zipeadito.idiomas.{idioma}").FRASES
@@ -120,12 +134,15 @@ def faltan(idioma: str) -> dict[str, list[str]]:
 
 
 def generar(idioma: str) -> int:
+    idioma = _validar(idioma)
     nuevas = faltan(idioma)
     ruta = os.path.join(CARPETAS[0], "idiomas", f"{idioma}.py")
-    texto = open(ruta, encoding="utf-8").read().rstrip()
+    with open(ruta, encoding="utf-8") as f:
+        texto = f.read().rstrip()
     assert texto.endswith("}"), "el catálogo tiene que terminar con la llave de FRASES"
     agregado = "".join(f"    {t!r}: '',  # {d[0]}\n" for t, d in sorted(nuevas.items(), key=lambda x: x[1][0]))
-    open(ruta, "w", encoding="utf-8").write(texto[:-1].rstrip() + "\n" + agregado + "}\n")
+    with open(ruta, "w", encoding="utf-8") as f:
+        f.write(texto[:-1].rstrip() + "\n" + agregado + "}\n")
     return len(nuevas)
 
 

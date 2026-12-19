@@ -1,0 +1,6 @@
+# Lo que se usa para armar la app sin Python (empaquetar/zipeadito.spec).
+pyinstaller
+Pillow
+keyring
+anthropic
+Send2Trash

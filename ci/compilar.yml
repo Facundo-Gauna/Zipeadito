@@ -40,7 +40,7 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y python3-tk xvfb
       - name: Herramientas
-        run: python -m pip install pyinstaller Pillow keyring anthropic Send2Trash
+        run: python -m pip install --require-hashes -r requisitos/app.txt
       - name: Armar la app
         run: pyinstaller --noconfirm empaquetar/zipeadito.spec
       - name: Probar la app (Linux)

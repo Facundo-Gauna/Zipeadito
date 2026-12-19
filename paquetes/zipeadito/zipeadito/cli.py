@@ -68,20 +68,27 @@ def _git_pendiente(ruta: str, inv: Inventario | None = None) -> list[tuple[str, 
 
 def cmd_escanear(args, cfg) -> int:
     inv = _escanear(args, cfg)
-    limite = time.time() - _sin_uso(args, cfg)
     if args.json:
-        salida = {
-            "raiz": inv.raiz, "bytes": inv.total.bytes,
-            "proyectos": [{"ruta": p.ruta, "tipos": p.tipos, "bytes": p.total.bytes,
-                           "bytes_dependencias": p.bytes_dependencias, "ultimo_uso": p.ultimo_uso,
-                           "dependencias": [{"ruta": d.ruta, "tipo": d.regla.tipo, "bytes": d.medida.bytes}
-                                            for d in p.dependencias]} for p in inv.proyectos],
-            "dependencias_sueltas": [{"ruta": d.ruta, "bytes": d.medida.bytes} for d in inv.dependencias_sueltas],
-            "grandes": [{"ruta": g.ruta, "bytes": g.bytes, "mtime": g.mtime} for g in inv.grandes],
-        }
-        print(json.dumps(salida, ensure_ascii=False, indent=2))
-        return 0
+        _escaneo_json(inv)
+    else:
+        _escaneo_texto(args, cfg, inv, time.time() - _sin_uso(args, cfg))
+    return 0
 
+
+def _escaneo_json(inv) -> None:
+    salida = {
+        "raiz": inv.raiz, "bytes": inv.total.bytes,
+        "proyectos": [{"ruta": p.ruta, "tipos": p.tipos, "bytes": p.total.bytes,
+                       "bytes_dependencias": p.bytes_dependencias, "ultimo_uso": p.ultimo_uso,
+                       "dependencias": [{"ruta": d.ruta, "tipo": d.regla.tipo, "bytes": d.medida.bytes}
+                                        for d in p.dependencias]} for p in inv.proyectos],
+        "dependencias_sueltas": [{"ruta": d.ruta, "bytes": d.medida.bytes} for d in inv.dependencias_sueltas],
+        "grandes": [{"ruta": g.ruta, "bytes": g.bytes, "mtime": g.mtime} for g in inv.grandes],
+    }
+    print(json.dumps(salida, ensure_ascii=False, indent=2))
+
+
+def _escaneo_texto(args, cfg, inv, limite: float) -> None:
     print(negrita(f"\n{inv.raiz}: {humano(inv.total.bytes)} en {inv.total.archivos} archivos "
                   f"(escaneado en {inv.segundos:.1f}s)"))
     print(gris(_uso_disco(inv.raiz)))
@@ -133,7 +140,6 @@ def cmd_escanear(args, cfg) -> int:
             print(f"  {humano(antes):>9} → ~{humano(despues):>9}  {_rel(p.ruta, inv.raiz)}  {gris(plan.formato)}")
         print(f"  Total: {humano(total_antes)} → ~{humano(total_despues)}")
     print()
-    return 0
 
 
 def cmd_limpiar(args, cfg) -> int:
@@ -403,7 +409,6 @@ def cmd_archivados(args, cfg) -> int:
     items = archivados.cargar()
     if not items:
         print("Todavía no comprimiste nada con Zipeadito.")
-        return 0
     for i in sorted(items, key=lambda x: x["fecha"]):
         donde = []
         if i.get("local") and os.path.isfile(i["local"]):
@@ -415,7 +420,8 @@ def cmd_archivados(args, cfg) -> int:
               + gris(f"  {time.strftime('%d/%m/%Y', time.localtime(i['fecha']))}"))
         print(gris(f"    era {i['origen']}" + (" (borrada)" if i.get("original_borrado") else "")
                    + (f"\n    en Drive: {i['remoto']}" if i.get("remoto") else "")))
-    print(gris("\nPara volver a tener una: zipeadito restaurar NOMBRE"))
+    if items:
+        print(gris("\nPara volver a tener una: zipeadito restaurar NOMBRE"))
     return 0
 
 
@@ -469,10 +475,10 @@ def cmd_deshacer(args, cfg) -> int:
 def cmd_duplicados(args, cfg) -> int:
     raiz = os.path.realpath(os.path.expanduser(args.ruta))
     grupos = duplicados.buscar(raiz, parse_tamano(args.min), args.ocultas or cfg["incluir_ocultas"])
-    if not grupos:
+    if grupos:
+        duplicados.resolver(grupos, raiz, Preguntas(simular=args.simular))
+    else:
         print(verde("No encontré archivos repetidos."))
-        return 0
-    duplicados.resolver(grupos, raiz, Preguntas(simular=args.simular))
     return 0
 
 

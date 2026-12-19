@@ -48,13 +48,19 @@ def humano(n: float) -> str:
     return f"{n:.1f} TB"
 
 
+def _sin_espacios(s) -> str:
+    """'500 M ' -> '500M'. Sacar los espacios antes evita expresiones regulares que retroceden."""
+    return "".join(str(s).split())
+
+
+_EDAD = re.compile(r"(\d+(?:\.\d+)?)([dswmay]?)")
 _UNIDADES = {"": 1, "b": 1, "k": 1024, "kb": 1024, "m": 1024**2, "mb": 1024**2,
              "g": 1024**3, "gb": 1024**3, "t": 1024**4, "tb": 1024**4}
 
 
 def parse_tamano(s: str) -> int:
     """'500M', '1.5G', '200mb' -> bytes."""
-    m = re.fullmatch(r"\s*([\d.]+)\s*([a-zA-Z]*)\s*", str(s))
+    m = re.fullmatch(r"(\d+(?:\.\d+)?)([a-zA-Z]{0,2})", _sin_espacios(s))
     if not m or m.group(2).lower() not in _UNIDADES:
         raise ValueError(f"tamaño no válido: {s!r} (ejemplos: 500M, 2G)")
     return int(float(m.group(1)) * _UNIDADES[m.group(2).lower()])
@@ -65,7 +71,7 @@ _DIAS = {"d": 1, "s": 7, "w": 7, "m": 30, "a": 365, "y": 365}
 
 def parse_edad(s: str) -> float:
     """'6m' (meses), '1a' (año), '30d', '2s' (semanas) -> segundos."""
-    m = re.fullmatch(r"\s*(\d+(?:\.\d+)?)\s*([dswmay]?)\s*", str(s).lower())
+    m = _EDAD.fullmatch(_sin_espacios(s).lower())
     if not m:
         raise ValueError(f"edad no válida: {s!r} (ejemplos: 30d, 6m, 1a)")
     return float(m.group(1)) * _DIAS[m.group(2) or "d"] * 86400
@@ -73,7 +79,7 @@ def parse_edad(s: str) -> float:
 
 def edad_texto(s: str) -> str:
     """'6m' -> '6 meses', '1a' -> '1 año', '30d' -> '30 días' (para mostrar, no para calcular)."""
-    m = re.fullmatch(r"\s*(\d+(?:\.\d+)?)\s*([dswmay]?)\s*", str(s).lower())
+    m = _EDAD.fullmatch(_sin_espacios(s).lower())
     if not m:
         return str(s)
     n, u = m.group(1), m.group(2) or "d"

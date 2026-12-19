@@ -1,0 +1,4 @@
+# Lo que usan las pruebas y el CI.
+Pillow
+coverage
+ruff

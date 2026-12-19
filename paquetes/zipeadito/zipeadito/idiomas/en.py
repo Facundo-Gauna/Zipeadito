@@ -1102,4 +1102,5 @@ FRASES = {
     'Sigue.': 'Resuming.',
     'Listo:': 'Done:',
     'Comandos:': 'Commands:',
+    'ruta fuera de la carpeta: {}': 'path outside the folder: {}',
 }

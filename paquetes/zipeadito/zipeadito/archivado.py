@@ -262,6 +262,16 @@ def _crear(padre: str, entradas: list[Entrada], salida: str, plan: Plan) -> None
 
 # --- verificación ---------------------------------------------------------------
 
+def _ruta_original(padre: str, entrada: Entrada) -> str:
+    """Dónde está el original de una entrada. La ruta sale de lo que se listó al comprimir, nunca del
+    nombre que trae el comprimido, y se comprueba que quede dentro de la carpeta (Zip Slip)."""
+    base = os.path.realpath(padre)
+    ruta = os.path.realpath(os.path.join(base, entrada.rel))
+    if os.path.commonpath([base, ruta]) != base:
+        raise RuntimeError(f"ruta fuera de la carpeta: {entrada.rel}")
+    return ruta
+
+
 def _sha256(ruta: str) -> str:
     h = hashlib.sha256()
     with open(ruta, "rb") as f:
@@ -295,7 +305,7 @@ def verificar(archivo: str, padre: str, entradas: list[Entrada], formato: str) -
                 for bloque in iter(lambda: f.read(1024 * 1024), b""):  # noqa: B023 (se usa en la misma vuelta)
                     util.punto_de_pausa()
                     h.update(bloque)
-                if m.name in esperados and h.hexdigest() != _sha256(os.path.join(padre, m.name)):
+                if m.name in esperados and h.hexdigest() != _sha256(_ruta_original(padre, esperados[m.name])):
                     raise RuntimeError(f"contenido distinto en {m.name}")
                 vistos[m.name] = m.size
         finally:

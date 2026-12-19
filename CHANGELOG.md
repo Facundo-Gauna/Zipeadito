@@ -7,6 +7,13 @@ Todos los cambios de Zipeadito, del más nuevo al más viejo. El formato sigue
 
 ## [Sin publicar]
 
+### Seguridad
+- Arreglos de lo que marcó SonarQube: al verificar un comprimido, la ruta del original se arma
+  con lo que se listó y se comprueba que quede dentro de la carpeta; `herramientas/textos.py`
+  solo acepta idiomas con catálogo; las expresiones regulares de tamaños y edades ya no retroceden.
+- Versiones fijas, con hash, de lo que se usa para armar la app y correr las pruebas
+  (`requisitos/`), y Dependabot las mantiene al día.
+
 ## [0.7.0] - 2026-12-18
 
 ### Agregado

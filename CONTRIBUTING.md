@@ -31,7 +31,7 @@ Para probar la ventana en Linux sin pantalla: `xvfb-run -a python -m unittest di
 Antes de mandar un cambio:
 
 ```bash
-pip install ruff coverage
+pip install --require-hashes -r requisitos/pruebas.txt   # versiones fijas, con su hash
 ruff check .                                      # el mismo revisor que usa GitHub Actions
 coverage run -m unittest discover -s tests -t . && coverage report
 ```
@@ -47,6 +47,7 @@ coverage run -m unittest discover -s tests -t . && coverage report
 | `empaquetar/` | Lo que arma la app sin Python (PyInstaller). |
 | `ci/` | Los flujos de GitHub Actions (ver `ci/LEEME.md`). |
 | `herramientas/` | Programas para mantener el repo, como `version.py`. |
+| `requisitos/` | Versiones fijas (con hash) de lo que se usa para armar la app y correr las pruebas. Se regeneran con `uv pip compile --universal --generate-hashes --python-version 3.12 requisitos/app.in -o requisitos/app.txt` (igual con `pruebas`). |
 
 ## Reglas para el código
 

@@ -18,7 +18,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.14"
-      - run: pip install ruff
+      - run: pip install --require-hashes -r requisitos/pruebas.txt
       - name: Revisor de código
         run: ruff check .
       - name: La versión coincide en todos lados
@@ -41,7 +41,7 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y python3-tk xvfb zstd p7zip-full ffmpeg imagemagick
       - name: Pillow, para probar las fotos
-        run: pip install Pillow coverage
+        run: pip install --require-hashes -r requisitos/pruebas.txt
       - name: Pruebas (Linux, con pantalla virtual y cobertura)
         if: runner.os == 'Linux'
         run: |

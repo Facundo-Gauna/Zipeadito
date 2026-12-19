@@ -10,6 +10,9 @@ updates:
   - package-ecosystem: pip
     directory: /paquetes/zipeadito-ia
     schedule: {interval: monthly}
+  - package-ecosystem: pip        # versiones fijas para armar la app y correr las pruebas
+    directory: /requisitos
+    schedule: {interval: monthly}
   - package-ecosystem: github-actions
     directory: /
     schedule: {interval: monthly}
