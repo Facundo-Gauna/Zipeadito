@@ -196,8 +196,17 @@ def en_pipx() -> bool:
     return "pipx" in sys.prefix.replace("\\", "/").split("/")
 
 
-def _pip(paquetes: list[str], apps: bool = False) -> list[str] | None:
+def _banderas_inject(apps: bool) -> list[str]:
+    """Para agregar zipeadito-gui/ia a una instalación con pipx. --no-deps: esos paquetes piden
+    `zipeadito`, que ya está en el entorno pero no en PyPI, y el resolvedor de pipx (uv) no lo
+    encuentra. --force: pisa una versión vieja."""
+    return ["--force", *(["--include-apps"] if apps else []), "--pip-args=--no-deps"]
+
+
+def _pip(paquetes: list[str], apps: bool = False, componente: bool = False) -> list[str] | None:
     if en_pipx() and hay("pipx"):
+        if componente:
+            return [hay("pipx"), "inject", *_banderas_inject(apps), "zipeadito", *paquetes]
         return [hay("pipx"), "inject", *(["--include-apps"] if apps else []), "zipeadito", *paquetes]
     if en_entorno_propio():
         return [sys.executable, "-m", "pip", "install", *paquetes]
@@ -271,12 +280,12 @@ def plan(reqs: list[Requisito], tiene_terminal: bool | None = None) -> tuple[lis
             if not grupo:
                 continue
             rutas = [os.path.join(carpeta, r.componente) for r in grupo] if carpeta else []
-            cmd = _pip(rutas, apps=con_apps) if carpeta else None
+            cmd = _pip(rutas, apps=con_apps, componente=True) if carpeta else None
             if cmd:
                 pasos.append(Paso(cmd, [r.nombre for r in grupo]))
             else:
-                bandera = "--include-apps " if con_apps else ""
-                como = (f"pipx inject {bandera}zipeadito {' '.join(rutas)}" if carpeta
+                banderas = ["pipx", "inject", *_banderas_inject(con_apps), "zipeadito", *rutas]
+                como = (" ".join(banderas) if carpeta
                         else "volvé a correr el instalador (instalar.py) desde la carpeta de Zipeadito")
                 no += [(r, f"Corré: {como}") for r in grupo]
     return pasos, no

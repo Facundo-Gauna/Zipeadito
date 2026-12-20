@@ -89,6 +89,21 @@ class Planes(unittest.TestCase):
         self.assertIn("--include-apps", gui.comando)
         self.assertNotIn("--include-apps", ia.comando)
 
+    def test_componentes_con_pipx_van_sin_deps_y_con_force(self):
+        # pipx 1.18 resuelve con uv: sin --no-deps no encuentra `zipeadito` (no está en PyPI).
+        pasos, no = self._plan("Linux", "pacman", ["gui", "ia"], entorno=True, pipx=True)
+        self.assertEqual(no, [])
+        gui = next(p for p in pasos if p.comando[-1].endswith("zipeadito-gui"))
+        ia = next(p for p in pasos if p.comando[-1].endswith("zipeadito-ia"))
+        self.assertEqual(gui.comando[1:-2], ["inject", "--force", "--include-apps", "--pip-args=--no-deps"])
+        self.assertEqual(ia.comando[1:-2], ["inject", "--force", "--pip-args=--no-deps"])
+        self.assertEqual(gui.comando[-2], "zipeadito")
+
+    def test_paquetes_de_pypi_con_pipx_siguen_con_sus_dependencias(self):
+        pasos, _ = self._plan("Linux", "pacman", ["anthropic"], entorno=True, pipx=True)
+        self.assertNotIn("--pip-args=--no-deps", pasos[0].comando)
+        self.assertNotIn("--force", pasos[0].comando)
+
     def test_describir_muestra_el_comando(self):
         pasos, _ = self._plan("Linux", "pacman", ["rclone"])
         texto = dep.describir(pasos)

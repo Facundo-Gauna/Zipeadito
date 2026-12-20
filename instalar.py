@@ -82,6 +82,53 @@ def conseguir_pipx() -> list[str] | None:
     return None
 
 
+def instalado_en_pipx(pipx: list[str]) -> bool:
+    """¿Ya hay un zipeadito instalado con pipx? (para reinstalarlo en vez de pisarlo con --force)."""
+    try:
+        r = subprocess.run(pipx + ["list", "--short"], capture_output=True, text=True)
+    except OSError:
+        return False
+    return any(l.split()[:1] == ["zipeadito"] for l in r.stdout.splitlines())
+
+
+def comandos_pipx(pipx: list[str], python: str, nucleo: str, gui: list[str], ia: list[str],
+                  ya_instalado: bool) -> list[list[str]]:
+    """Los comandos de pipx, en orden. No usan --force: pipx ignora --python con --force, así que
+    si ya estaba instalado se desinstala primero. La ventana y la IA se agregan con
+    --pip-args=--no-deps: piden `zipeadito`, que está en el entorno pero no en PyPI, y el
+    resolvedor de pipx (uv) no lo encuentra y falla."""
+    cmds = []
+    if ya_instalado:
+        cmds.append(pipx + ["uninstall", "zipeadito"])
+    # --system-site-packages: así ve Tkinter y lo que instale el sistema (python-pillow, etc.)
+    # --python: el mismo Python con el que abriste el instalador (el que tiene Tkinter)
+    cmds.append(pipx + ["install", "--python", python, "--system-site-packages", nucleo])
+    # --include-apps solo para la ventana: pipx falla si el paquete no trae comandos (la IA).
+    if gui:
+        cmds.append(pipx + ["inject", "--include-apps", "--pip-args=--no-deps", "zipeadito", *gui])
+    if ia:
+        cmds.append(pipx + ["inject", "--pip-args=--no-deps", "zipeadito", *ia])
+    return cmds
+
+
+def instalar_con_pipx(pipx: list[str], nucleo: str, gui: list[str], ia: list[str]) -> bool:
+    cmds = comandos_pipx(pipx, sys.executable, nucleo, gui, ia, instalado_en_pipx(pipx))
+    for cmd in cmds:
+        if not correr(cmd):
+            return False
+        if cmd[len(pipx)] == "install":
+            # que la pestaña Dependencias sepa de dónde agregar la interfaz o la IA más adelante
+            anotar_paquetes()
+    subprocess.run(pipx + ["ensurepath"], capture_output=True)
+    return True
+
+
+def anotar_paquetes() -> None:
+    sys.path.insert(0, os.path.join(PAQUETES, "zipeadito"))
+    from zipeadito import dependencias
+    dependencias.anotar_carpeta_paquetes(PAQUETES)
+
+
 def main() -> int:
     print("Instalador de zipeadito\n")
     if sys.version_info < (3, 12):
@@ -106,16 +153,7 @@ def main() -> int:
     pipx = conseguir_pipx()
     ok = False
     if pipx:
-        # --system-site-packages: así ve Tkinter y lo que instale el sistema (python-pillow, etc.)
-        # --python: el mismo Python con el que abriste el instalador (el que tiene Tkinter)
-        ok = correr(pipx + ["install", "--force", "--python", sys.executable, "--system-site-packages", partes[0]])
-        # --include-apps solo para la ventana: pipx falla si el paquete no trae comandos (la IA).
-        if ok and gui_extra:
-            ok = correr(pipx + ["inject", "--force", "--include-apps", "zipeadito", *gui_extra])
-        if ok and ia_extra:
-            ok = correr(pipx + ["inject", "--force", "zipeadito", *ia_extra])
-        if ok:
-            subprocess.run(pipx + ["ensurepath"], capture_output=True)
+        ok = instalar_con_pipx(pipx, partes[0], gui_extra, ia_extra)
     elif not protegido():
         ok = correr([sys.executable, "-m", "pip", "install", "--user", *partes, *extras])
     else:
@@ -126,10 +164,7 @@ def main() -> int:
         print("\nNo se instaló. No cambié nada más.")
         return 1
 
-    # que la pestaña Dependencias sepa de dónde agregar la interfaz o la IA más adelante
-    sys.path.insert(0, partes[0])
-    from zipeadito import dependencias
-    dependencias.anotar_carpeta_paquetes(PAQUETES)
+    anotar_paquetes()
 
     print("\nListo. Ahora reviso qué programas faltan (7-Zip, rclone, zstd…).", flush=True)
     exe = shutil.which("zipeadito") or os.path.expanduser(
