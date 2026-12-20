@@ -12,8 +12,8 @@ FRASES = {
     "cerca del tope": "close to the limit",
     "pasaste el tope": "over the limit",
     # --- zipeadito_ia ---
-    "la IA está apagada: elegí un proveedor en [ia] de la configuración o con --proveedor anthropic|ollama|comando":
-        "AI is off: pick a provider in [ia] in the settings or with --proveedor anthropic|ollama|comando",
+    "la IA está apagada: elegí un proveedor en [ia] de la configuración o con --provider anthropic|ollama|command":
+        "AI is off: pick a provider in [ia] in the settings or with --provider anthropic|ollama|command",
     "La clave no es válida (o fue revocada).": "The key isn't valid (or was revoked).",
     "La clave funciona, pero no existe el modelo «{}».": "The key works, but the model “{}” doesn't exist.",
     "Conectado. Modelo disponible: {}.": "Connected. Model available: {}.",
@@ -28,8 +28,8 @@ FRASES = {
     "La IA está apagada.": "AI is off.",
     "No pude conectar: {}": "Couldn't connect: {}",
     "No pude conectar: {}: {}": "Couldn't connect: {}: {}",
-    "falta el SDK: instalalo desde la pestaña Dependencias o con `zipeadito dependencias --instalar`":
-        "the SDK is missing: install it from the Programs page or with `zipeadito dependencias --instalar`",
+    "falta el SDK: instalalo desde la pestaña Dependencias o con `zipeadito deps --install`":
+        "the SDK is missing: install it from the Programs page or with `zipeadito deps --install`",
     "el modelo no quiso responder esta consulta": "the model declined to answer this request",
     "el comando falló: {}": "the command failed: {}",
     "archivo protegido": "protected file",
@@ -129,8 +129,8 @@ FRASES = {
     "No reconocí tu gestor de paquetes. Instalá lo que falta con el de tu distribución.":
         "I didn't recognize your package manager. Install what's missing with your distribution's.",
     # --- drive.py ---
-    "falta rclone, el programa que sube a Drive: instalalo desde Dependencias (o `zipeadito dependencias --instalar`) y conectá tu cuenta":
-        "rclone, the program that uploads to Drive, is missing: install it from Programs (or `zipeadito dependencias --instalar`) and connect your account",
+    "falta rclone, el programa que sube a Drive: instalalo desde Dependencias (o `zipeadito deps --install`) y conectá tu cuenta":
+        "rclone, the program that uploads to Drive, is missing: install it from Programs (or `zipeadito deps --install`) and connect your account",
     "el remoto '{}' no existe en rclone (tenés: {}). Conectalo desde la página Drive o con: rclone config":
         "the remote '{}' doesn't exist in rclone (you have: {}). Connect it from the Drive page or with: rclone config",
     "falló la subida de {}": "uploading {} failed",
@@ -162,8 +162,8 @@ FRASES = {
     "el repo no tiene remoto (solo existe en esta compu)": "the repo has no remote (it only exists on this computer)",
     "{} stash(es) guardados": "{} saved stash(es)",
     "error de git": "git error",
-    "Los conectores de IA no están instalados. Se agregan con el paquete zipeadito-ia: pestaña Dependencias de la interfaz, `zipeadito dependencias --instalar` o el instalador.":
-        "The AI connectors aren't installed. They come with the zipeadito-ia package: the Programs page in the window, `zipeadito dependencias --instalar` or the installer.",
+    "Los conectores de IA no están instalados. Se agregan con el paquete zipeadito-ia: pestaña Dependencias de la interfaz, `zipeadito deps --install` o el instalador.":
+        "The AI connectors aren't installed. They come with the zipeadito-ia package: the Programs page in the window, `zipeadito deps --install` or the installer.",
     # --- limpieza.py ---
     "{}; proyecto sin cambios {}; dependencias usadas por última vez {}; se recrea con: {}":
         "{}; project last changed {}; dependencies last used {}; recreate with: {}",
@@ -220,8 +220,8 @@ FRASES = {
     "{}: ya existe {}, no piso nada": "{}: {} already exists, I won't overwrite anything",
     "{}: choca con otro movimiento del plan (carpeta padre/hija)": "{}: clashes with another move in the plan (parent/child folder)",
     "{}: el destino está en otro disco": "{}: the destination is on another disk",
-    "tiene {}: los entornos de Python guardan la ruta; recrealo después (o borralo antes con zipeadito limpiar)":
-        "it has {}: Python environments store their path; recreate it afterwards (or delete it first with zipeadito limpiar)",
+    "tiene {}: los entornos de Python guardan la ruta; recrealo después (o borralo antes con zipeadito clean)":
+        "it has {}: Python environments store their path; recreate it afterwards (or delete it first with zipeadito clean)",
     "la caché de CMake guarda la ruta; borrá build/ y volvé a configurar":
         "the CMake cache stores the path; delete build/ and configure again",
     "ojo: {}": "careful: {}",
@@ -231,7 +231,7 @@ FRASES = {
     "apareció {}": "{} appeared",
     "no pude mover {}: {}": "couldn't move {}: {}",
     "movido {}": "moved {}",
-    "Para volver atrás: zipeadito deshacer": "To go back: zipeadito deshacer",
+    "Para volver atrás: zipeadito undo": "To go back: zipeadito undo",
     "{} carpetas movidas.": "{} folders moved.",
     "Deshacer {} movimientos del {}:": "Undo {} moves from {}:",
     "¿Vuelvo todo a su lugar?": "Put everything back where it was?",
@@ -255,8 +255,8 @@ FRASES = {
     "Respondé s o n.": "Answer y or n.",
     "Opción no válida.": "Invalid option.",
     "automático": "automatic",
-    "idioma de los mensajes (por defecto, el de la configuración o el del sistema)":
-        "language for messages (by default, the one in the config or the system's)",
+    "idioma de los mensajes (por defecto inglés, o el de la configuración)":
+        "language for messages (English by default, or the one in the config)",
     "tamaño no válido: {} (ejemplos: 500M, 2G)": "invalid size: {} (examples: 500M, 2G)",
     "edad no válida: {} (ejemplos: 30d, 6m, 1a)": "invalid age: {} (examples: 30d, 6m, 1a)",
     "día": "day",
@@ -266,24 +266,24 @@ FRASES = {
     "hace {} días": "{} days ago",
     "hace {} mes": "{} month ago",
     # --- vigilar.py ---
-    "Aviso de disco activado desde la app de Zipeadito. Se borra con --desinstalar.": None,
+    "Aviso de disco activado desde la app de Zipeadito. Se borra con --uninstall.": None,
     "una tarea del Programador de tareas": "a Task Scheduler task",
     "un agente de launchd": "a launchd agent",
     "un temporizador de systemd de tu usuario": "a systemd timer for your user",
     "Voy a crear {} (sin permisos de administrador). Archivos:": "I'll create {} (no administrator rights needed). Files:",
     "¿Lo activo?": "Turn it on?",
     "no pude correr {}: {}": "couldn't run {}: {}",
-    "Listo: revisa cada {} h y te avisa con una notificación si pasás el {}%. Para sacarlo: zipeadito vigilar --desinstalar":
-        "Done: it checks every {} h and notifies you if you go over {}%. To remove it: zipeadito vigilar --desinstalar",
-    "El sistema no pudo activarlo. Los comandos de arriba se pueden correr a mano, o sacalo con: zipeadito vigilar --desinstalar":
-        "The system couldn't turn it on. You can run the commands above by hand, or remove it with: zipeadito vigilar --desinstalar",
+    "Listo: revisa cada {} h y te avisa con una notificación si pasás el {}%. Para sacarlo: zipeadito watch --uninstall":
+        "Done: it checks every {} h and notifies you if you go over {}%. To remove it: zipeadito watch --uninstall",
+    "El sistema no pudo activarlo. Los comandos de arriba se pueden correr a mano, o sacalo con: zipeadito watch --uninstall":
+        "The system couldn't turn it on. You can run the commands above by hand, or remove it with: zipeadito watch --uninstall",
     "Aviso automático desactivado y sus archivos borrados.": "Automatic warning turned off and its files deleted.",
-    "comprimir proyectos sin uso, preguntándote por cada uno: `zipeadito vigilar --comprimir`":
-        "compress unused projects, asking you about each one: `zipeadito vigilar --comprimir`",
+    "comprimir proyectos sin uso, preguntándote por cada uno: `zipeadito watch --compress`":
+        "compress unused projects, asking you about each one: `zipeadito watch --compress`",
     "cachés que podés vaciar con `zipeadito caches`:": "caches you can empty with `zipeadito caches`:",
-    "dependencias de proyectos viejos: `zipeadito limpiar ~`": "dependencies of old projects: `zipeadito limpiar ~`",
-    "todo guiado (archivos grandes, medios, comprimir y subir): `zipeadito todo ~`":
-        "everything, guided (large files, media, compress and upload): `zipeadito todo ~`",
+    "dependencias de proyectos viejos: `zipeadito clean ~`": "dependencies of old projects: `zipeadito clean ~`",
+    "todo guiado (archivos grandes, medios, comprimir y subir): `zipeadito wizard ~`":
+        "everything, guided (large files, media, compress and upload): `zipeadito wizard ~`",
     "{}: {}% usado ({} de {}, tope {}%)": "{}: {}% used ({} of {}, limit {}%)",
     "Para bajar del {}% hay que liberar unos {}.": "To get below {}% you need to free about {}.",
     "Disco al {}%": "Disk at {}%",
@@ -325,29 +325,29 @@ FRASES = {
     "git: {}": "git: {}",
     "… y {} más (usá --top)": "… and {} more (use --top)",
     "Dependencias y builds regenerables: {} en {} carpetas": "Rebuildable dependencies and builds: {} in {} folders",
-    "de proyectos inactivos: {} → zipeadito limpiar {}": "from inactive projects: {} → zipeadito limpiar {}",
+    "de proyectos inactivos: {} → zipeadito clean {}": "from inactive projects: {} → zipeadito clean {}",
     "Archivos de más de {}: {}, {}": "Files over {}: {}, {}",
     "modificado {}": "modified {}",
     "Estimación de compresión de proyectos inactivos (sin dependencias):":
         "Estimated compression of inactive projects (without dependencies):",
     "Total: {} → ~{}": "Total: {} → ~{}",
     "Filtro: proyectos sin cambios hace más de {}": "Filter: projects unchanged for more than {}",
-    "Elegí qué procesar: --imagenes, --videos y/o --audio (nada se toca sin pedirlo).":
-        "Choose what to process: --imagenes (images), --videos and/or --audio (nothing is touched unless you ask).",
-    "No toco archivos dentro de proyectos ({}); usá --incluir-proyectos para incluirlos.":
-        "I don't touch files inside projects ({}); use --incluir-proyectos to include them.",
+    "Elegí qué procesar: --images, --videos y/o --audio (nada se toca sin pedirlo).":
+        "Choose what to process: --images (images), --videos and/or --audio (nothing is touched unless you ask).",
+    "No toco archivos dentro de proyectos ({}); usá --include-projects para incluirlos.":
+        "I don't touch files inside projects ({}); use --include-projects to include them.",
     "No encontré medios para optimizar.": "No media to optimize.",
     "[simulación] No se modificó ningún archivo.": "[preview] No file was changed.",
     "Dejo afuera {} proyecto(s) con cambios recientes (menos de {}).":
         "Leaving out {} project(s) with recent changes (less than {}).",
     "No hay carpetas para comprimir con esos filtros.": "No folders to compress with those filters.",
-    "Para --subir configurá el remoto: --remoto gdrive o [drive] remoto en la configuración.":
-        "For --subir set the remote: --remoto gdrive or remoto under [drive] in the settings.",
+    "Para --upload configurá el remoto: --remote gdrive o [drive] remoto en la configuración.":
+        "For --upload set the remote: --remote gdrive or remoto under [drive] in the settings.",
     ", último cambio {}": ", last changed {}",
     "formato: {} (nivel {}) porque {}": "format: {} (level {}) because {}",
     "tamaño estimado: ~{}": "estimated size: ~{}",
-    "sin dependencias regenerables ({}) — usá --con-dependencias para incluirlas":
-        "without rebuildable dependencies ({}) — use --con-dependencias to include them",
+    "sin dependencias regenerables ({}) — usá --with-deps para incluirlas":
+        "without rebuildable dependencies ({}) — use --with-deps to include them",
     "⚠ git en {}: {}": "⚠ git in {}: {}",
     "Hay trabajo de git que no está en ningún otro lado. ¿Comprimir igual?":
         "There's git work that isn't anywhere else. Compress anyway?",
@@ -365,15 +365,15 @@ FRASES = {
     "¿Borrar también el comprimido local (queda en Drive)?": "Delete the local archive too (it stays on Drive)?",
     "[simulación] No se creó ni borró nada.": "[preview] Nothing was created or deleted.",
     "Espacio liberado: {}": "Space freed: {}",
-    "Falta el remoto: --remoto gdrive o [drive] remoto en la configuración.":
-        "The remote is missing: --remoto gdrive or remoto under [drive] in the settings.",
+    "Falta el remoto: --remote gdrive o [drive] remoto en la configuración.":
+        "The remote is missing: --remote gdrive or remoto under [drive] in the settings.",
     "falló {}": "{} failed",
-    "No encontré «{}» entre lo que comprimiste. Mirá la lista con: zipeadito archivados":
-        "I didn't find “{}” among what you compressed. See the list with: zipeadito archivados",
+    "No encontré «{}» entre lo que comprimiste. Mirá la lista con: zipeadito archived":
+        "I didn't find “{}” among what you compressed. See the list with: zipeadito archived",
     "Hay varios que coinciden:": "Several match:",
     "¿Cuál? (número, Enter para cancelar)": "Which one? (number, Enter to cancel)",
     "No está el comprimido local y no figura subido a Drive.": "The local archive isn't there and it isn't listed as uploaded to Drive.",
-    "Ya existe {}. No piso nada: elegí otro lugar con --en.": "{} already exists. I won't overwrite anything: choose another place with --en.",
+    "Ya existe {}. No piso nada: elegí otro lugar con --to.": "{} already exists. I won't overwrite anything: choose another place with --to.",
     "Restaurar {}": "Restore {}",
     "desde Drive ({})": "from Drive ({})",
     "¿Sigo?": "Go ahead?",
@@ -385,8 +385,8 @@ FRASES = {
     "no está en ningún lado": "it isn't anywhere",
     "era {}": "was {}",
     "en Drive: {}": "on Drive: {}",
-    "Para volver a tener una: zipeadito restaurar NOMBRE": "To get one back: zipeadito restaurar NAME",
-    "Sin IA podés usar --por nombres o --por tipo.": "Without AI you can use --por nombres (names) or --por tipo (type).",
+    "Para volver a tener una: zipeadito restore NAME": "To get one back: zipeadito restore NAME",
+    "Sin IA podés usar --by names o --by type.": "Without AI you can use --by names or --by type.",
     "descarto: {}": "discarding: {}",
     "No encontré nada para reordenar con ese criterio.": "Nothing to reorganize with that criterion.",
     "Plan guardado en {}: podés editarlo y aplicarlo con --plan": "Plan saved to {}: you can edit it and apply it with --plan",
@@ -399,8 +399,8 @@ FRASES = {
         "Show you the unused projects in {} to compress? I'll ask about each one before touching anything.",
     "No comprimí nada.": "I didn't compress anything.",
     "disco: {} usados de {} ({}%), {} libres": "disk: {} used of {} ({}%), {} free",
-    "La IA está apagada. Usá --proveedor ollama (local) o anthropic, o configuralo en [ia].":
-        "AI is off. Use --proveedor ollama (local) or anthropic, or set it under [ia].",
+    "La IA está apagada. Usá --provider ollama (local) o anthropic, o configuralo en [ia].":
+        "AI is off. Use --provider ollama (local) or anthropic, or set it under [ia].",
     "No encontré proyectos para clasificar.": "No projects to classify.",
     "nombres de carpetas, tipos, tamaños, fechas y extensiones": "folder names, types, sizes, dates and extensions",
     ", y el comienzo de cada README": ", and the beginning of each README",
@@ -428,8 +428,8 @@ FRASES = {
     "¿Querés revisar imágenes y audio sin comprimir fuera de los proyectos?":
         "Do you want to check images and uncompressed audio outside projects?",
     "Paso 5/5: comprimir proyectos inactivos": "Step 5/5: compress inactive projects",
-    "La interfaz gráfica no está instalada (paquete zipeadito-gui). Corré `zipeadito dependencias --instalar` o el instalador.":
-        "The window isn't installed (zipeadito-gui package). Run `zipeadito dependencias --instalar` or the installer.",
+    "La interfaz gráfica no está instalada (paquete zipeadito-gui). Corré `zipeadito deps --install` o el instalador.":
+        "The window isn't installed (zipeadito-gui package). Run `zipeadito deps --install` or the installer.",
     "Sistema: {} · gestor de paquetes: {}": "System: {} · package manager: {}",
     "no encontré ninguno": "none found",
     "No falta nada.": "Nothing is missing.",
@@ -438,7 +438,7 @@ FRASES = {
     "Voy a correr:": "I'll run:",
     "Configuración: {}": "Settings: {}",
     "Registro de cambios: {}": "Change log: {}",
-    "Para instalar lo que falta: zipeadito dependencias --instalar": "To install what's missing: zipeadito dependencias --instalar",
+    "Para instalar lo que falta: zipeadito deps --install": "To install what's missing: zipeadito deps --install",
     "Libera espacio: limpia dependencias viejas, revisa archivos grandes, achica medios, comprime cada proyecto por separado y lo sube a Drive. Nada se borra sin preguntar.":
         "Frees space: cleans old dependencies, reviews large files, shrinks media, compresses each project separately and uploads it to Drive. Nothing is deleted without asking.",
     "zipeadito {}": None,
@@ -454,7 +454,7 @@ FRASES = {
     "salida en JSON": "JSON output",
     "Borra dependencias y builds regenerables (node_modules, .venv, target…)":
         "Deletes rebuildable dependencies and builds (node_modules, .venv, target…)",
-    "solo estos tipos: dependencias,cache,build": "only these types: dependencias,cache,build",
+    "solo estos tipos: dependencies,cache,build": "only these types: dependencies,cache,build",
     "mostrar sin borrar": "show without deleting",
     "Pregunta por cada archivo grande si lo seguís necesitando": "Asks about each large file whether you still need it",
     "umbral (por defecto 500M)": "threshold (default 500M)",
@@ -482,19 +482,19 @@ FRASES = {
     "subcarpeta dentro de la carpeta de Drive": "subfolder inside the Drive folder",
     "Vuelve a dejar una carpeta comprimida donde estaba (local o desde Drive)":
         "Puts a compressed folder back where it was (local or from Drive)",
-    "nombre (ver `zipeadito archivados`), archivo comprimido o remoto:ruta de rclone":
-        "name (see `zipeadito archivados`), archive file or rclone remote:path",
+    "nombre (ver `zipeadito archived`), archivo comprimido o remoto:ruta de rclone":
+        "name (see `zipeadito archived`), archive file or rclone remote:path",
     "carpeta donde extraer (por defecto, donde estaba la original)": "folder to extract to (by default, where the original was)",
     "Lista lo que comprimiste y dónde está (local, Drive)": "Lists what you compressed and where it is (local, Drive)",
     "Agrupa carpetas parecidas en subcarpetas, con plan previo y deshacer":
         "Groups similar folders into subfolders, with a plan first and undo",
-    "nombres: TP1, TP2 → TP/; tipo: python/, web-js/…; ia: lo que sugiera el modelo":
-        "nombres (names): TP1, TP2 → TP/; tipo (type): python/, web-js/…; ia: what the model suggests",
+    "names: TP1, TP2 → TP/; type: python/, web-js/…; ai: lo que sugiera el modelo":
+        "names: TP1, TP2 → TP/; type: python/, web-js/…; ai: what the model suggests",
     "aplicar un plan guardado (JSON) en lugar de calcular uno": "apply a saved plan (JSON) instead of computing one",
     "guardar el plan en un JSON para revisarlo o editarlo": "save the plan to a JSON to review or edit it",
-    "con --por ia": "with --por ia",
-    "con --por ia: mandar el comienzo del README": "with --por ia: send the beginning of the README",
-    "con --por ia: mostrar lo que se envía": "with --por ia: show what's sent",
+    "con --by ai": "with --by ai",
+    "con --by ai: mandar el comienzo del README": "with --by ai: send the beginning of the README",
+    "con --by ai: mostrar lo que se envía": "with --by ai: show what's sent",
     "Vuelve atrás la última reorganización": "Undoes the last reorganization",
     "registro concreto (por defecto, el último)": "specific log (by default, the last one)",
     "Busca archivos repetidos y deja una sola copia (o enlaces duros)": "Finds repeated files and keeps a single copy (or hard links)",
@@ -507,14 +507,14 @@ FRASES = {
     "mandar también una notificación de escritorio": "also send a desktop notification",
     "revisar solo, cada cierto tiempo (systemd, Programador de tareas o launchd)":
         "check on its own, every so often (systemd, Task Scheduler or launchd)",
-    "con --instalar: cada cuántas horas (por defecto 6)": "with --instalar: every how many hours (default 6)",
+    "con --install: cada cuántas horas (por defecto 6)": "with --install: every how many hours (default 6)",
     "sacar la revisión automática": "remove the automatic check",
     "si pasaste el tope, ofrecer comprimir proyectos sin uso (pregunta por cada uno)":
         "if you're over the limit, offer to compress unused projects (asks about each one)",
-    "con --comprimir: dónde buscar los proyectos (por defecto tu carpeta personal)":
-        "with --comprimir: where to look for projects (default your home folder)",
-    "con --comprimir: antigüedad mínima (30d, 6m, 1a)": "with --comprimir: minimum age (30d, 6m, 1a = 1 year)",
-    "con --comprimir: mostrar sin comprimir": "with --comprimir: show without compressing",
+    "con --compress: dónde buscar los proyectos (por defecto tu carpeta personal)":
+        "with --compress: where to look for projects (default your home folder)",
+    "con --compress: antigüedad mínima (30d, 6m, 1a)": "with --compress: minimum age (30d, 6m, 1a = 1 year)",
+    "con --compress: mostrar sin comprimir": "with --compress: show without compressing",
     "Pide a un modelo de IA que clasifique tus proyectos y sugiera qué hacer":
         "Asks an AI model to classify your projects and suggest what to do",
     "mandar también el comienzo del README": "also send the beginning of the README",
@@ -955,7 +955,7 @@ FRASES = {
     'grande = "500M"': None,
     'formato = "auto"      # auto | tar.zst | 7z | zip | tar.xz | tar': None,
     'nivel = "alto"        # rapido | normal | alto | maximo': None,
-    'idioma = "auto"       # auto (el del sistema) | es | en': None,
+    'idioma = "auto"       # auto (inglés) | es | en': None,
     'excluir = []          # ej: ["~/Facundo/no-tocar"]': None,
     'remoto = ""           # nombre del remoto de rclone, ej: "gdrive"': None,
     'carpeta = "Zipeadito" # carpeta dentro de Drive': None,
@@ -968,7 +968,7 @@ FRASES = {
     'enviar_contenido = false  # true = manda también el comienzo de README/código': None,
     'tope = 80             # % de uso del disco a partir del cual avisa': None,
     'rutas = RUTAS_DEFECTO  # discos a revisar (si son el mismo, se cuenta una vez)': None,
-    'cada_horas = 6        # cada cuánto revisa el temporizador (zipeadito vigilar --instalar)': None,
+    'cada_horas = 6        # cada cuánto revisa el temporizador (zipeadito watch --install)': None,
     'ofrecer_comprimir = true  # al pasar el tope, ofrecer comprimir proyectos sin uso (siempre pregunta antes)': None,
     'buscar_en = "~"      # dónde buscar esos proyectos': None,
     'Pillow': None,
@@ -1043,7 +1043,7 @@ FRASES = {
     '<plist version="1.0">': None,
     'Description=zipeadito: aviso si el disco pasa el {}%': None,
     'Description=Revisa el uso del disco cada {} h': None,
-    '# Creado por `zipeadito vigilar --instalar`. Se borra con --desinstalar.': None,
+    '# Creado por `zipeadito watch --install`. Se borra con --uninstall.': None,
     'sys.path.insert(0, {})': None,
     # cachés y dependencias opcionales
     'pnpm (paquetes que ningún proyecto usa)': 'pnpm (packages no project uses)',
@@ -1093,7 +1093,7 @@ FRASES = {
     'Podfile': None,
     # selector de idioma
     'Idioma / Language': None,
-    'Automático (el del sistema)': 'Automatic (system language)',
+    'Automático (inglés)': 'Automatic (English)',
     'Español': None,
     'English': None,
     "can't be undone": None,
@@ -1217,4 +1217,5 @@ FRASES = {
     "Ruta": "Path",
     "Destino": "Destination",
     "pacman no quitaría nada con esa selección.": "pacman wouldn't remove anything with that selection.",
+    "borrado para siempre": "deleted permanently",
 }

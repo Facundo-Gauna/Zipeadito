@@ -36,7 +36,7 @@ MODELOS = {"anthropic": ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5
            "ollama": ["llama3.2", "qwen2.5", "mistral", "gemma3"], "comando": [""], "ninguno": [""]}
 EDADES_BASE = {"1 mes": "1m", "3 meses": "3m", "6 meses": "6m", "1 año": "1a", "2 años": "2a"}
 EDADES = dict(EDADES_BASE)
-IDIOMAS = {"auto": "Automático (el del sistema)", "es": "Español", "en": "English"}
+IDIOMAS = {"auto": "Automático (inglés)", "es": "Español", "en": "English"}
 PASOS = [("Analizar", "lupa", "Mirá cuánto podés recuperar"), ("Liberar", "escoba", "Borrá lo que se recrea"),
          ("Comprimir", "caja", "Guardá lo que no usás"), ("Ordenar", "carpetas", "Agrupá tus carpetas")]
 HERRAMIENTAS = ["Google Drive", "IA", "Aviso de disco", "Programas", "Ajustes"]
@@ -499,7 +499,7 @@ class App:
         self.en_segundo_plano(titulo, lambda: cli.main(argv), al_terminar)
 
     def con_simular(self, argv: list[str]) -> list[str]:
-        return argv + (["--simular"] if self.simular.get() else [])
+        return argv + (["--dry-run"] if self.simular.get() else [])
 
     def pausar_o_seguir(self) -> None:
         if not (self.hilo and self.hilo.is_alive()):
@@ -759,7 +759,7 @@ class App:
                                   f"¿Te muestro los proyectos sin uso en {donde} que podrías comprimir? "
                                   f"Te pregunto por cada uno antes de tocar nada.{prueba}", False):
             return
-        self.cli("comprimir al pasar el tope", self.con_simular(["comprimir", donde]),
+        self.cli("comprimir al pasar el tope", self.con_simular(["compress", donde]),
                  lambda _: self.cargar_archivados())
 
     def actualizar_estado(self) -> None:
@@ -898,7 +898,7 @@ class App:
     def asistente(self) -> None:
         r = self.ruta()
         if r:
-            self.cli("asistente", self.con_simular(["todo", r]))
+            self.cli("asistente", self.con_simular(["wizard", r]))
 
     # --- 2. Liberar ------------------------------------------------------------------------
     def _pag_liberar(self) -> None:
@@ -997,7 +997,7 @@ class App:
         self.min_dup = ttk.Combobox(fila, values=["100K", "1M", "10M", "100M"], width=6)
         self.min_dup.set("1M")
         self.min_dup.pack(side="left", padx=6)
-        self._boton(fila, "Buscar", lambda: self._cli_ruta("repetidos", ["duplicados", "{r}", "--min", self.min_dup.get()]))
+        self._boton(fila, "Buscar", lambda: self._cli_ruta("repetidos", ["duplicates", "{r}", "--min", self.min_dup.get()]))
         ttk.Label(t, text="Las preguntas aparecen en ventanitas y lo que pasa queda en el registro de abajo.",
                   style="Chica.TLabel").pack(anchor="w", pady=8)
 
@@ -1422,12 +1422,12 @@ class App:
             self.cli(titulo, self.con_simular([r if a == "{r}" else a for a in argv]))
 
     def medios(self) -> None:
-        argv = ["medios", "{r}"]
-        for var, op in ((self.m_img, "--imagenes"), (self.m_vid, "--videos"), (self.m_aud, "--audio"),
-                        (self.m_conv, "--convertir")):
+        argv = ["media", "{r}"]
+        for var, op in ((self.m_img, "--images"), (self.m_vid, "--videos"), (self.m_aud, "--audio"),
+                        (self.m_conv, "--convert")):
             if var.get():
                 argv.append(op)
-        if len(argv) == 2 or argv[2:] == ["--convertir"]:
+        if len(argv) == 2 or argv[2:] == ["--convert"]:
             self.avisar("Marcá fotos, videos o audio.")
             return
         self._cli_ruta("fotos, videos y audio", argv)
@@ -1506,18 +1506,18 @@ class App:
         if not elegidos:
             return
         from zipeadito import cli
-        extra = ["--formato", self.formato.get(), "--nivel", self.nivel.get()]
+        extra = ["--format", self.formato.get(), "--level", self.nivel.get()]
         extra += ["--windows"] if self.para_windows.get() else []
-        extra += ["--subir"] if self.subir.get() else []
-        extra += ["--borrar-original"] if self.borrar_original.get() else []
-        extra += ["--con-dependencias"] if self.con_deps.get() else []
+        extra += ["--upload"] if self.subir.get() else []
+        extra += ["--delete-original"] if self.borrar_original.get() else []
+        extra += ["--with-deps"] if self.con_deps.get() else []
         extra = self.con_simular(extra)
         rutas = [p.ruta for p in elegidos]
         simular = self.simular.get()
 
         def trabajo():
             for r in rutas:
-                cli.main(["comprimir", r, *extra])
+                cli.main(["compress", r, *extra])
         self.en_segundo_plano("comprimir", trabajo,
                               lambda _: (self.cargar_archivados(), None if simular else self.escanear()))
 
@@ -1543,12 +1543,12 @@ class App:
         if item is None:
             return
         objetivo = item["local"] if item.get("local") and os.path.isfile(item["local"]) else item["origen"]
-        argv = ["restaurar", objetivo]
+        argv = ["restore", objetivo]
         if otra:
             en = filedialog.askdirectory(title="¿Dónde lo descomprimo?")
             if not en:
                 return
-            argv += ["--en", en]
+            argv += ["--to", en]
         self.cli("restaurar", argv, lambda _: self.cargar_archivados())
 
     # --- 4. Ordenar ------------------------------------------------------------------------
@@ -1571,7 +1571,7 @@ class App:
         fila.pack(fill="x")
         self._boton(fila, "Ver el plan", self.ver_plan, style="Primario.TButton")
         self._boton(fila, "Mover", self.aplicar_plan)
-        self._boton(fila, "Deshacer la última vez", lambda: self.cli("deshacer", ["deshacer"]))
+        self._boton(fila, "Deshacer la última vez", lambda: self.cli("deshacer", ["undo"]))
         marco, self.plan_arbol = tema.lista(f, [("c", "Carpeta", 230, "w"), ("destino", "Va a", 250, "w"),
                                                 ("motivo", "Por qué", 300, "w")], alto=14, seleccion="none")
         marco.pack(fill="both", expand=True, pady=8)
@@ -1853,7 +1853,7 @@ class App:
         self.guardar_ia()
         r = self.ruta()
         if r:
-            self.cli("sugerencias de la IA", ["ia", r])
+            self.cli("sugerencias de la IA", ["ai", r])
 
     # --- Aviso de disco --------------------------------------------------------------------
     def _pag_aviso(self) -> None:

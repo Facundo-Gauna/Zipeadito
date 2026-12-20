@@ -14,7 +14,7 @@ from zipeadito.escaneo import Inventario
 from zipeadito.util import hace, humano
 
 FALTA = ("Los conectores de IA no están instalados. Se agregan con el paquete zipeadito-ia: "
-         "pestaña Dependencias de la interfaz, `zipeadito dependencias --instalar` o el instalador.")
+         "pestaña Dependencias de la interfaz, `zipeadito deps --install` o el instalador.")
 MODELOS_DEFECTO = {"anthropic": "claude-opus-5-5", "ollama": "llama3.2"}
 
 

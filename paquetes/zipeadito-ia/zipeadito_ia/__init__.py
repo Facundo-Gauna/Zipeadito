@@ -2,7 +2,7 @@
 
 Proveedores:
   anthropic  usa el SDK oficial (pip install anthropic); la clave se guarda en el llavero del sistema
-             (zipeadito ia --clave, o la pestaña IA de la interfaz) o se lee de ANTHROPIC_API_KEY
+             (zipeadito ai --key, o la pestaña IA de la interfaz) o se lee de ANTHROPIC_API_KEY
   ollama     modelo local, nada sale de tu compu (http://localhost:11434)
   comando    cualquier programa tuyo: recibe JSON por stdin y devuelve JSON por stdout
 """
@@ -56,7 +56,7 @@ def _cliente_anthropic():
     try:
         import anthropic
     except ImportError as e:
-        raise RuntimeError("falta el SDK: instalalo desde la pestaña Dependencias o con `zipeadito dependencias --instalar`") from e
+        raise RuntimeError("falta el SDK: instalalo desde la pestaña Dependencias o con `zipeadito deps --install`") from e
     clave = claves.leer("anthropic")
     return anthropic.Anthropic(api_key=clave) if clave else anthropic.Anthropic()
 
@@ -111,7 +111,7 @@ def clasificar(datos: list[dict], cfg: dict) -> dict:
             r = _comando(lote, cfg["comando"])
         else:
             raise RuntimeError("la IA está apagada: elegí un proveedor en [ia] de la configuración "
-                               "o con --proveedor anthropic|ollama|comando")
+                               "o con --provider anthropic|ollama|command")
         resultado["items"] += r.get("items", [])
         resultado["grupos"] += r.get("grupos", [])
     return resultado

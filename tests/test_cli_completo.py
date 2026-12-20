@@ -196,7 +196,7 @@ class ComprimirAlPasarElTope(LineaDeComandos):
                 contextlib.redirect_stdout(io.StringIO()) as salida:
             codigo = cli.main(["--config", self.cfg, "vigilar", "--tope", "80", self.raiz])
         self.assertEqual(codigo, 0)
-        self.assertIn("zipeadito vigilar --comprimir", salida.getvalue())
+        self.assertIn("zipeadito watch --compress", salida.getvalue())
         self.assertEqual(self.comprimidos(), [])
 
     def test_la_notificacion_menciona_comprimir(self):

@@ -150,7 +150,7 @@ class ExplorarTest(unittest.TestCase):
             code = cli.main(["historial"])
         self.assertEqual(code, 0)
         self.assertIn("/x/y", out.getvalue())
-        self.assertIn("2.0 KB → definitivo", out.getvalue())
+        self.assertIn("2.0 KB → borrado para siempre", out.getvalue())
 
 
 if __name__ == "__main__":

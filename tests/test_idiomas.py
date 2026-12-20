@@ -81,10 +81,11 @@ class Traducir(EnIngles):
 
 class Detectar(unittest.TestCase):
     def test_orden(self):
-        casos = [({"LANG": "en_US.UTF-8"}, None, "en"), ({"LANG": "es_AR.UTF-8"}, None, "es"),
+        # English first: the system locale no longer picks Spanish; only the setting or ZIPEADITO_IDIOMA do.
+        casos = [({"LANG": "en_US.UTF-8"}, None, "en"), ({"LANG": "es_AR.UTF-8"}, None, "en"),
                  ({"LANG": "en_US.UTF-8"}, "es", "es"), ({"LANG": "es_AR.UTF-8"}, "en", "en"),
                  ({"LANG": "es_AR.UTF-8", "ZIPEADITO_IDIOMA": "en"}, "es", "en"),
-                 ({"LANG": "C"}, "auto", "es"), ({}, None, "es"), ({"LC_ALL": "fr_FR.UTF-8"}, "auto", "en")]
+                 ({"LANG": "C"}, "auto", "en"), ({}, None, "en"), ({"LC_ALL": "fr_FR.UTF-8"}, "auto", "en")]
         for env, preferido, esperado in casos:
             limpio = {k: v for k, v in os.environ.items()
                       if k not in ("ZIPEADITO_IDIOMA", "LC_ALL", "LC_MESSAGES", "LANG", "LANGUAGE")}

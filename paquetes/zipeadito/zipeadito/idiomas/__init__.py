@@ -9,7 +9,6 @@ traducción que falta nunca rompe nada. Para encontrar las que faltan:
 from __future__ import annotations
 
 import io
-import locale
 import os
 import re
 import sys
@@ -24,34 +23,15 @@ _cache: dict[str, tuple] = {}
 
 
 def detectar(preferido: str | None = None) -> str:
-    """ZIPEADITO_IDIOMA manda; después la configuración; con «auto», el idioma del sistema.
-    Si el sistema no dice nada (C/POSIX) queda en español, como siempre fue."""
-    elegido = (os.environ.get("ZIPEADITO_IDIOMA") or preferido or "auto").strip().lower()
-    if elegido in IDIOMAS:
-        return elegido
-    for var in ("LC_ALL", "LC_MESSAGES", "LANG", "LANGUAGE"):
-        v = os.environ.get(var, "")
-        if v and v not in ("C", "POSIX") and not v.startswith("C."):
-            return "es" if v.lower().startswith("es") else "en"
-    nombre = ""
-    try:
-        nombre = locale.getlocale()[0] or ""
-    except ValueError:
-        pass
-    if not nombre and sys.platform == "win32":
-        try:
-            import ctypes
-            nombre = "es" if ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3FF == 0x0A else "en"
-        except (AttributeError, OSError):
-            nombre = ""
-    if not nombre or nombre in ("C", "POSIX"):
-        return "es"
-    return "es" if nombre.lower().startswith(("es", "spanish")) else "en"
+    """Inglés, salvo que se pida español: ZIPEADITO_IDIOMA manda, después la configuración
+    (--language ya se resuelve antes, en la CLI). El idioma del sistema no se usa."""
+    elegido = (os.environ.get("ZIPEADITO_IDIOMA") or preferido or "en").strip().lower()
+    return "es" if elegido == "es" else "en"
 
 
 def activar(idioma: str) -> str:
     global ACTUAL
-    ACTUAL = idioma if idioma in IDIOMAS else "es"
+    ACTUAL = idioma if idioma in IDIOMAS else "en"
     return ACTUAL
 
 

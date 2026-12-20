@@ -215,7 +215,7 @@ class ConectoresDeIA(unittest.TestCase):
         with mock.patch.dict(sys.modules, {"anthropic": None}):
             with self.assertRaises(RuntimeError) as e:
                 conectores.clasificar([{"ruta": "a"}], {"proveedor": "anthropic"})
-        self.assertIn("dependencias", str(e.exception))
+        self.assertIn("deps --install", str(e.exception))
 
     def test_ia_apagada(self):
         with self.assertRaises(RuntimeError):

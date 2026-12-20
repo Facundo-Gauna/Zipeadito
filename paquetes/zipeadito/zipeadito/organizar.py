@@ -1,5 +1,5 @@
 """Reorganizar carpetas: arma un plan de movimientos, lo muestra, pregunta y deja un registro
-para poder deshacer cada movimiento con `zipeadito deshacer`."""
+para poder deshacer cada movimiento con `zipeadito undo`."""
 from __future__ import annotations
 
 import json
@@ -107,7 +107,7 @@ def plan_desde_ia(raiz: str, resultado: dict) -> list[Movimiento]:
 
 
 def plan_desde_archivo(raiz: str, ruta_json: str) -> list[Movimiento]:
-    """Acepta un plan exportado ({"movimientos": [...]}) o el resultado de `zipeadito ia --guardar`."""
+    """Acepta un plan exportado ({"movimientos": [...]}) o el resultado de `zipeadito ai --save`."""
     with open(ruta_json, encoding="utf-8") as f:
         datos = json.load(f)
     if "items" in datos:
@@ -166,7 +166,7 @@ def avisos(m: Movimiento) -> list[str]:
     for nombre in (".venv", "venv", "env"):
         if os.path.exists(os.path.join(m.origen, nombre, "pyvenv.cfg")):
             out.append(f"tiene {nombre}: los entornos de Python guardan la ruta; recrealo después "
-                       "(o borralo antes con zipeadito limpiar)")
+                       "(o borralo antes con zipeadito clean)")
     if os.path.exists(os.path.join(m.origen, "CMakeCache.txt")) or os.path.exists(
             os.path.join(m.origen, "build", "CMakeCache.txt")):
         out.append("la caché de CMake guarda la ruta; borrá build/ y volvé a configurar")
@@ -214,7 +214,7 @@ def aplicar(plan: list[Movimiento], raiz: str, preg: Preguntas) -> str | None:
         print(verde(f"  movido {os.path.relpath(m.destino, raiz)}"))
     if not hechos:
         return None
-    print(negrita(verde(f"\n{len(hechos)} carpetas movidas.")) + " Para volver atrás: zipeadito deshacer")
+    print(negrita(verde(f"\n{len(hechos)} carpetas movidas.")) + " Para volver atrás: zipeadito undo")
     return ruta_log
 
 

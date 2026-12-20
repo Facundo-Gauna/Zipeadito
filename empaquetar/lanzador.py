@@ -1,7 +1,7 @@
 """Punto de entrada de la app sin Python (PyInstaller).
 
 - `Zipeadito` (la app): sin argumentos abre la ventana; con argumentos se comporta como el
-  comando `zipeadito` (así el aviso de disco puede llamar a la app con «vigilar --notificar ...»).
+  comando `zipeadito` (así el aviso de disco puede llamar a la app con «watch --notify ...»).
 - `zipeadito-cli` (solo en Windows, donde la app no tiene consola): siempre es la terminal.
   Sin argumentos muestra la ayuda.
 """

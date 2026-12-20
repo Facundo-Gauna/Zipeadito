@@ -126,7 +126,7 @@ class Registro(unittest.TestCase):
         codigo, texto = self._cli("historial")
         self.assertEqual(codigo, 0)
         self.assertIn(os.path.realpath(self.carpeta), texto)
-        self.assertIn("definitivo", texto)
+        self.assertIn("borrado para siempre", texto)
         self.assertIn("KB", texto)
 
     def test_historial_filtra(self):

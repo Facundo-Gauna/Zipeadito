@@ -38,7 +38,7 @@ def discos(rutas: list[str]) -> list[str]:
 def sugerencias(ofrecer_comprimir: bool = False) -> list[str]:
     out = []
     if ofrecer_comprimir:
-        out.append("comprimir proyectos sin uso, preguntándote por cada uno: `zipeadito vigilar --comprimir`")
+        out.append("comprimir proyectos sin uso, preguntándote por cada uno: `zipeadito watch --compress`")
     tams = []
     for c in caches.catalogo():
         if c.rutas and not c.medir_con and (c.vaciar_rutas or (c.programa and hay(c.programa))):
@@ -49,8 +49,8 @@ def sugerencias(ofrecer_comprimir: bool = False) -> list[str]:
     if tams:
         out.append("cachés que podés vaciar con `zipeadito caches`: "
                    + ", ".join(f"{n} {humano(t)}" for t, n in tams[:4]))
-    out.append("dependencias de proyectos viejos: `zipeadito limpiar ~`")
-    out.append("todo guiado (archivos grandes, medios, comprimir y subir): `zipeadito todo ~`")
+    out.append("dependencias de proyectos viejos: `zipeadito clean ~`")
+    out.append("todo guiado (archivos grandes, medios, comprimir y subir): `zipeadito wizard ~`")
     return out
 
 
@@ -87,8 +87,8 @@ NOMBRE_MAC = "com.zipeadito.vigilar"
 def _lanzador(tope: float, rutas: list[str]) -> str:
     """Programita que corre el aviso; igual en los tres sistemas (evita líos de comillas y PYTHONPATH)."""
     codigo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    args = ["vigilar", "--notificar", "--tope", f"{tope:g}", *rutas]
-    return ("# Creado por `zipeadito vigilar --instalar`. Se borra con --desinstalar.\n"
+    args = ["watch", "--notify", "--limit", f"{tope:g}", *rutas]
+    return ("# Creado por `zipeadito watch --install`. Se borra con --uninstall.\n"
             "import sys\n"
             f"sys.path.insert(0, {codigo!r})\n"
             "from zipeadito.cli import main\n"
@@ -101,13 +101,13 @@ def plan_instalacion(tope: float, rutas: list[str], horas: int) -> tuple[dict[st
     horas = max(1, int(horas))
     estado = plataforma.carpeta_estado()
     app = plataforma.EMPAQUETADO  # la app sin Python se llama a sí misma con «vigilar ...»
-    orden = ["vigilar", "--notificar", "--tope", f"{tope:g}", *rutas]
+    orden = ["watch", "--notify", "--limit", f"{tope:g}", *rutas]
     if plataforma.ES_WINDOWS:
         cada = ["/SC", "HOURLY", "/MO", str(horas)] if horas < 24 else ["/SC", "DAILY", "/MO", str(max(1, horas // 24))]
         if app:
             marca = os.path.join(estado, "vigilar-activo.txt")
             tr = subprocess.list2cmdline([sys.executable, *orden])
-            return ({marca: "Aviso de disco activado desde la app de Zipeadito. Se borra con --desinstalar.\n"},
+            return ({marca: "Aviso de disco activado desde la app de Zipeadito. Se borra con --uninstall.\n"},
                     [["schtasks", "/Create", "/F", "/TN", NOMBRE, *cada, "/TR", tr]])
         lanzador = os.path.join(estado, "vigilar.pyw")
         pyw = os.path.join(os.path.dirname(sys.executable), "pythonw.exe")
@@ -191,10 +191,10 @@ def instalar(tope: float, rutas: list[str], horas: int, confirmar) -> bool:
             ok = False
     if ok:
         print(verde(f"Listo: revisa cada {horas} h y te avisa con una notificación si pasás el {tope:g}%. "
-                    "Para sacarlo: zipeadito vigilar --desinstalar"))
+                    "Para sacarlo: zipeadito watch --uninstall"))
     else:
         print(amarillo("El sistema no pudo activarlo. Los comandos de arriba se pueden correr a mano, "
-                       "o sacalo con: zipeadito vigilar --desinstalar"))
+                       "o sacalo con: zipeadito watch --uninstall"))
     return ok
 
 

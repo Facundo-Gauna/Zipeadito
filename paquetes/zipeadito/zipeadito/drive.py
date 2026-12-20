@@ -12,7 +12,7 @@ def _rclone() -> str:
     p = hay("rclone")
     if not p:
         raise RuntimeError("falta rclone, el programa que sube a Drive: instalalo desde Dependencias "
-                           "(o `zipeadito dependencias --instalar`) y conectá tu cuenta")
+                           "(o `zipeadito deps --install`) y conectá tu cuenta")
     return p
 
 

@@ -19,7 +19,7 @@ DEFECTOS = {
     "nivel": "alto",            # rapido | normal | alto | maximo
     "excluir": [],              # rutas que nunca se tocan
     "incluir_ocultas": False,
-    "idioma": "auto",           # auto (el del sistema) | es | en
+    "idioma": "auto",           # auto (inglés) | es | en
     "drive": {"remoto": "", "carpeta": "Zipeadito"},
     "medios": {"lado_maximo": 2560, "calidad_jpeg": 85, "crf_video": 28, "codec_video": "libx265"},
     "ia": {"proveedor": "ninguno", "modelo": "", "enviar_contenido": False,
@@ -34,7 +34,7 @@ grande = "500M"
 formato = "auto"      # auto | tar.zst | 7z | zip | tar.xz | tar
 nivel = "alto"        # rapido | normal | alto | maximo
 excluir = []          # ej: ["~/Facundo/no-tocar"]
-idioma = "auto"       # auto (el del sistema) | es | en
+idioma = "auto"       # auto (inglés) | es | en
 
 [drive]
 remoto = ""           # nombre del remoto de rclone, ej: "gdrive"
@@ -54,7 +54,7 @@ enviar_contenido = false  # true = manda también el comienzo de README/código
 [vigilar]
 tope = 80             # % de uso del disco a partir del cual avisa
 rutas = RUTAS_DEFECTO  # discos a revisar (si son el mismo, se cuenta una vez)
-cada_horas = 6        # cada cuánto revisa el temporizador (zipeadito vigilar --instalar)
+cada_horas = 6        # cada cuánto revisa el temporizador (zipeadito watch --install)
 ofrecer_comprimir = true  # al pasar el tope, ofrecer comprimir proyectos sin uso (siempre pregunta antes)
 buscar_en = "~"      # dónde buscar esos proyectos
 """

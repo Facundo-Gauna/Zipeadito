@@ -118,7 +118,7 @@ def _escaneo_texto(args, cfg, inv, limite: float) -> None:
     print(negrita(f"\nDependencias y builds regenerables: {humano(sum(d.medida.bytes for d in todas))} "
                   f"en {len(todas)} carpetas"))
     print(f"  de proyectos inactivos: {negrita(humano(sum(d.medida.bytes for d in deps_inactivas)))} "
-          f"→ zipeadito limpiar {args.ruta}")
+          f"→ zipeadito clean {args.ruta}")
 
     if inv.grandes:
         print(negrita(f"\nArchivos de más de {args.grande or cfg['grande']}: {len(inv.grandes)}, "
@@ -145,7 +145,7 @@ def _escaneo_texto(args, cfg, inv, limite: float) -> None:
 def cmd_limpiar(args, cfg) -> int:
     preg = Preguntas(simular=args.simular)
     inv = _escanear(args, cfg)
-    tipos = set(args.tipo.split(",")) if args.tipo else None
+    tipos = {"dependencias" if t == "dependencies" else t for t in args.tipo.split(",")} if args.tipo else None
     deps = limpieza.candidatas(inv, _sin_uso(args, cfg), tipos)
     print(gris(f"Filtro: proyectos sin cambios hace más de {edad_texto(args.sin_uso or cfg['sin_uso'])}"))
     limpieza.limpiar_dependencias(deps, inv, preg)
@@ -169,7 +169,7 @@ def cmd_medios(args, cfg) -> int:
     preg = Preguntas(simular=args.simular)
     clases = {c for c, on in (("imagen", args.imagenes), ("video", args.videos), ("audio", args.audio)) if on}
     if not clases:
-        print("Elegí qué procesar: --imagenes, --videos y/o --audio (nada se toca sin pedirlo).")
+        print("Elegí qué procesar: --images, --videos y/o --audio (nada se toca sin pedirlo).")
         return 2
     mcfg = dict(cfg["medios"])
     if args.lado:
@@ -182,7 +182,7 @@ def cmd_medios(args, cfg) -> int:
     cands = medios.buscar(args.ruta, [p.ruta for p in inv.proyectos], args.incluir_proyectos,
                           parse_tamano(args.min_imagen), parse_tamano(args.min_video))
     if not args.incluir_proyectos and inv.proyectos:
-        print(gris(f"No toco archivos dentro de proyectos ({len(inv.proyectos)}); usá --incluir-proyectos para incluirlos."))
+        print(gris(f"No toco archivos dentro de proyectos ({len(inv.proyectos)}); usá --include-projects para incluirlos."))
     if not cands:
         print(verde("No encontré medios para optimizar."))
         return 0
@@ -221,7 +221,7 @@ def cmd_comprimir(args, cfg) -> int:
     if args.subir and not args.simular:
         drive = _drive(args, cfg)
         if drive is None:
-            print(rojo("Para --subir configurá el remoto: --remoto gdrive o [drive] remoto en la configuración."))
+            print(rojo("Para --upload configurá el remoto: --remote gdrive o [drive] remoto en la configuración."))
             return 2
     formato = args.formato or cfg["formato"]
     nivel = args.nivel or cfg["nivel"]
@@ -244,7 +244,7 @@ def cmd_comprimir(args, cfg) -> int:
             print(f"  tamaño estimado: ~{humano(tam * plan.ratio_estimado)}")
         if excl:
             print(gris(f"  sin dependencias regenerables ({humano(sum(d.medida.bytes for d in proyecto.dependencias))})"
-                       " — usá --con-dependencias para incluirlas"))
+                       " — usá --with-deps para incluirlas"))
         print(gris(f"  → {os.path.join(destino, nombre)}"))
         pendientes = _git_pendiente(ruta, inv)
         for r, e in pendientes:
@@ -318,7 +318,7 @@ def ruta_destino(args, raiz: str, carpeta: str) -> str:
 def cmd_subir(args, cfg) -> int:
     drive = _drive(args, cfg)
     if drive is None:
-        print(rojo("Falta el remoto: --remoto gdrive o [drive] remoto en la configuración."))
+        print(rojo("Falta el remoto: --remote gdrive o [drive] remoto en la configuración."))
         return 2
     ok = True
     for a in args.archivos:
@@ -344,7 +344,7 @@ def cmd_restaurar(args, cfg) -> int:
     else:
         items = archivados.buscar(objetivo)
         if not items:
-            print(rojo(f"No encontré «{objetivo}» entre lo que comprimiste. Mirá la lista con: zipeadito archivados"))
+            print(rojo(f"No encontré «{objetivo}» entre lo que comprimiste. Mirá la lista con: zipeadito archived"))
             return 1
         if len(items) > 1:
             print("Hay varios que coinciden:")
@@ -367,7 +367,7 @@ def cmd_restaurar(args, cfg) -> int:
         os.path.dirname(origen) if origen else
         os.path.dirname(archivo) if archivo else os.getcwd())
     if origen and not args.en and os.path.lexists(origen):
-        print(rojo(f"Ya existe {origen}. No piso nada: elegí otro lugar con --en."))
+        print(rojo(f"Ya existe {origen}. No piso nada: elegí otro lugar con --to."))
         return 1
     print(f"Restaurar {negrita(os.path.basename(archivo or remoto))}"
           + (f" desde Drive ({remoto})" if remoto else "") + f" en {en}")
@@ -421,7 +421,7 @@ def cmd_archivados(args, cfg) -> int:
         print(gris(f"    era {i['origen']}" + (" (borrada)" if i.get("original_borrado") else "")
                    + (f"\n    en Drive: {i['remoto']}" if i.get("remoto") else "")))
     if items:
-        print(gris("\nPara volver a tener una: zipeadito restaurar NOMBRE"))
+        print(gris("\nPara volver a tener una: zipeadito restore NAME"))
     return 0
 
 
@@ -430,11 +430,11 @@ def cmd_organizar(args, cfg) -> int:
     preg = Preguntas(simular=args.simular)
     if args.plan:
         plan = organizar.plan_desde_archivo(raiz, args.plan)
-    elif args.por == "tipo":
+    elif args.por == "type":
         plan = organizar.plan_por_tipo(raiz, _escanear(args, cfg).proyectos)
-    elif args.por == "ia":
+    elif args.por == "ai":
         if not ia.disponible():
-            print(amarillo(ia.FALTA + " Sin IA podés usar --por nombres o --por tipo."))
+            print(amarillo(ia.FALTA + " Sin IA podés usar --by names o --by type."))
             return 1
         args.guardar, args.mostrar = None, getattr(args, "mostrar", False)
         res = _consultar_ia(args, cfg)
@@ -512,8 +512,8 @@ def cmd_vigilar(args, cfg) -> int:
                              "Te pregunto por cada uno antes de tocar nada.", False):
         print(gris("No comprimí nada."))
         return 0
-    sub = construir_parser().parse_args(["comprimir", donde] + (["--sin-uso", args.sin_uso] if args.sin_uso else [])
-                                        + (["--simular"] if args.simular else []))
+    sub = construir_parser().parse_args(["compress", donde] + (["--unused-for", args.sin_uso] if args.sin_uso else [])
+                                        + (["--dry-run"] if args.simular else []))
     return cmd_comprimir(sub, cfg)
 
 
@@ -521,13 +521,15 @@ def _consultar_ia(args, cfg) -> dict | None:
     """Muestra qué se manda, pide permiso y devuelve el resultado (o None)."""
     icfg = dict(cfg["ia"])
     if args.proveedor:
-        icfg["proveedor"] = args.proveedor
+        icfg["proveedor"] = {"command": "comando"}.get(args.proveedor, args.proveedor)
     if args.modelo:
         icfg["modelo"] = args.modelo
     if args.contenido:
         icfg["enviar_contenido"] = True
+    if icfg["proveedor"] == "command":
+        icfg["proveedor"] = "comando"  # así se llama en la configuración
     if icfg["proveedor"] in ("", "ninguno"):
-        print("La IA está apagada. Usá --proveedor ollama (local) o anthropic, o configuralo en [ia].")
+        print("La IA está apagada. Usá --provider ollama (local) o anthropic, o configuralo en [ia].")
         return None
     inv = _escanear(args, cfg)
     datos = ia.resumen(inv, icfg["enviar_contenido"])
@@ -575,7 +577,7 @@ def cmd_ia(args, cfg) -> int:
         return 0
     if args.probar:
         icfg = dict(cfg["ia"])
-        icfg["proveedor"] = args.proveedor or icfg["proveedor"]
+        icfg["proveedor"] = {"command": "comando"}.get(args.proveedor, args.proveedor) or icfg["proveedor"]
         icfg["modelo"] = args.modelo or icfg["modelo"]
         ok, msg = ia.probar(icfg)
         print(verde(msg) if ok else rojo(msg))
@@ -637,7 +639,7 @@ def cmd_gui(args, cfg) -> int:
         from zipeadito_gui import main as abrir
     except ImportError:
         print(amarillo("La interfaz gráfica no está instalada (paquete zipeadito-gui). "
-                       "Corré `zipeadito dependencias --instalar` o el instalador."))
+                       "Corré `zipeadito deps --install` o el instalador."))
         return 1
     return abrir()
 
@@ -663,7 +665,7 @@ def cmd_dependencias(args, cfg) -> int:
         print(verde("\nNo falta nada."))
         return 0
     if not args.instalar:
-        print(gris("\nPara instalar lo que falta: zipeadito dependencias --instalar"))
+        print(gris("\nPara instalar lo que falta: zipeadito deps --install"))
         return 0
     preg = Preguntas()
     elegidos = [r for r in faltan if preg.si_no(f"¿Instalar {r.nombre} ({r.para})?", r.grupo == "base")]
@@ -695,7 +697,8 @@ def cmd_historial(args, cfg) -> int:
         fecha, accion, detalle = (c + ["", "", ""])[:3]
         extra = ""
         if len(c) >= 5 and c[3].isdigit():
-            extra = gris(f"  {humano(int(c[3]))} → {c[4]}")
+            destino = idiomas.traducir("borrado para siempre") if c[4] == "definitivo" else c[4]
+            extra = gris(f"  {humano(int(c[3]))} → ") + gris(destino)
         print(f"{gris(fecha)}  {negrita(accion):<10}  {detalle}{extra}")
     print(gris(f"\nRegistro completo: {config.RUTA_REGISTRO}"))
     return 0
@@ -756,11 +759,82 @@ def cmd_config(args, cfg) -> int:
     print(f"Configuración: {ruta}")
     print(f"Registro de cambios: {config.RUTA_REGISTRO}\n")
     _listar_dependencias()
-    print(gris("\nPara instalar lo que falta: zipeadito dependencias --instalar"))
+    print(gris("\nPara instalar lo que falta: zipeadito deps --install"))
     return 0
 
 
 # --- parser --------------------------------------------------------------------------
+
+# --- nombres en español (alias ocultos) ---------------------------------------------
+# Zipeadito habla inglés por defecto: los comandos y opciones se llaman en inglés. Los nombres de
+# antes siguen andando (scripts, el aviso de disco ya instalado) porque se traducen antes de parsear;
+# la ayuda no los muestra.
+
+COMANDOS_ES = {
+    "escanear": "scan", "limpiar": "clean", "grandes": "big", "medios": "media", "comprimir": "compress",
+    "subir": "upload", "restaurar": "restore", "archivados": "archived", "organizar": "organize",
+    "deshacer": "undo", "duplicados": "duplicates", "vigilar": "watch", "ia": "ai", "todo": "wizard",
+    "dependencias": "deps", "historial": "history", "paquetes": "packages", "explorar": "explore",
+}
+OPCIONES_ES = {
+    "--simular": "--dry-run", "--sin-uso": "--unused-for", "--ocultas": "--hidden", "--idioma": "--language",
+    "--grande": "--big", "--estimar": "--estimate", "--tipo": "--type", "--remoto": "--remote",
+    "--carpeta-drive": "--drive-folder", "--borrar-original": "--delete-original", "--subir": "--upload",
+    "--formato": "--format", "--nivel": "--level", "--carpetas": "--folders", "--destino": "--dest",
+    "--con-dependencias": "--with-deps", "--en": "--to", "--por": "--by", "--exportar": "--export",
+    "--proveedor": "--provider", "--modelo": "--model", "--contenido": "--content", "--mostrar": "--show",
+    "--guardar": "--save", "--clave": "--key", "--borrar-clave": "--delete-key", "--probar": "--test",
+    "--notificar": "--notify", "--instalar": "--install", "--cada": "--every", "--desinstalar": "--uninstall",
+    "--comprimir": "--compress", "--tope": "--limit", "--definitivo": "--permanent", "--buscar": "--search",
+    "--explicitos": "--explicit", "--imagenes": "--images", "--convertir": "--convert",
+    "--incluir-proyectos": "--include-projects", "--lado": "--max-side", "--calidad": "--quality",
+    "--min-imagen": "--min-image", "--subcarpeta": "--subfolder",
+}
+_CON_VALOR_GLOBAL = {"--config", "--language", "--idioma"}
+
+
+def traducir_argv(argv: list[str]) -> list[str]:
+    """Pasa a inglés los nombres de comandos y opciones en español (incluido --opcion=valor)."""
+    out, comando_visto, i = [], False, 0
+    while i < len(argv):
+        a = argv[i]
+        if a == "--":
+            out.extend(argv[i:])
+            break
+        if a.startswith("--"):
+            nombre, igual, valor = a.partition("=")
+            out.append(OPCIONES_ES.get(nombre, nombre) + igual + valor)
+            if nombre in _CON_VALOR_GLOBAL and not igual and not comando_visto and i + 1 < len(argv):
+                out.append(argv[i + 1])
+                i += 1
+        elif not comando_visto and not a.startswith("-"):
+            comando_visto = True
+            out.append(COMANDOS_ES.get(a, a))
+        else:
+            out.append(a)
+        i += 1
+    return out
+
+
+def _por(valor: str) -> str:
+    return {"nombres": "names", "tipo": "type", "ia": "ai"}.get(valor, valor)
+
+
+def _proveedor(valor: str) -> str:
+    return {"comando": "command"}.get(valor, valor)
+
+
+def _metavars_en_ingles(parser: argparse.ArgumentParser) -> None:
+    """Por defecto argparse usa el nombre interno (en español) como metavar: lo pasamos al nombre de la opción."""
+    pila = [parser]
+    while pila:
+        p = pila.pop()
+        for a in p._actions:
+            if isinstance(a, argparse._SubParsersAction):
+                pila.extend(a.choices.values())
+            elif a.option_strings and a.nargs != 0 and a.metavar is None and a.choices is None:
+                a.metavar = max(a.option_strings, key=len).lstrip("-").replace("-", "_").upper()
+
 
 def construir_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="zipeadito", description=(
@@ -768,180 +842,204 @@ def construir_parser() -> argparse.ArgumentParser:
         "comprime cada proyecto por separado y lo sube a Drive. Nada se borra sin preguntar."))
     p.add_argument("--version", action="version", version=f"zipeadito {__version__}")
     p.add_argument("--config", help="archivo de configuración alternativo")
-    p.add_argument("--idioma", choices=sorted(idiomas.IDIOMAS),
-                   help="idioma de los mensajes (por defecto, el de la configuración o el del sistema)")
+    p.add_argument("--language", dest="idioma", choices=sorted(idiomas.IDIOMAS),
+                   help="idioma de los mensajes (por defecto inglés, o el de la configuración)")
     sub = p.add_subparsers(dest="comando", required=True)
 
     def con_ruta(nombre, ayuda):
         s = sub.add_parser(nombre, help=ayuda, description=ayuda)
-        s.add_argument("ruta", nargs="?", default=".", help="carpeta a revisar (por defecto, la actual)")
-        s.add_argument("--sin-uso", help="antigüedad mínima para considerar inactivo un proyecto (30d, 6m, 1a)")
-        s.add_argument("--ocultas", action="store_true", help="entrar también a carpetas ocultas fuera de proyectos")
+        s.add_argument("ruta", metavar="path", nargs="?", default=".",
+                       help="carpeta a revisar (por defecto, la actual)")
+        s.add_argument("--unused-for", dest="sin_uso",
+                       help="antigüedad mínima para considerar inactivo un proyecto (30d, 6m, 1a)")
+        s.add_argument("--hidden", dest="ocultas", action="store_true",
+                       help="entrar también a carpetas ocultas fuera de proyectos")
         return s
 
-    s = con_ruta("escanear", "Muestra qué ocupa espacio, sin tocar nada")
-    s.add_argument("--grande", help="umbral de archivo grande (ej: 500M, 2G)")
+    def simular(s, ayuda=None):
+        s.add_argument("--dry-run", dest="simular", action="store_true", **({"help": ayuda} if ayuda else {}))
+
+    s = con_ruta("scan", "Muestra qué ocupa espacio, sin tocar nada")
+    s.add_argument("--big", dest="grande", help="umbral de archivo grande (ej: 500M, 2G)")
     s.add_argument("--top", type=int, default=25, help="cuántos proyectos listar")
-    s.add_argument("--estimar", action="store_true", help="estimar cuánto achicaría comprimir los inactivos")
+    s.add_argument("--estimate", dest="estimar", action="store_true",
+                   help="estimar cuánto achicaría comprimir los inactivos")
     s.add_argument("--json", action="store_true", help="salida en JSON")
     s.set_defaults(func=cmd_escanear)
 
-    s = con_ruta("limpiar", "Borra dependencias y builds regenerables (node_modules, .venv, target…)")
-    s.add_argument("--tipo", help="solo estos tipos: dependencias,cache,build")
-    s.add_argument("--simular", action="store_true", help="mostrar sin borrar")
+    s = con_ruta("clean", "Borra dependencias y builds regenerables (node_modules, .venv, target…)")
+    s.add_argument("--type", dest="tipo", help="solo estos tipos: dependencies,cache,build")
+    simular(s, "mostrar sin borrar")
     s.set_defaults(func=cmd_limpiar)
 
-    s = con_ruta("grandes", "Pregunta por cada archivo grande si lo seguís necesitando")
-    s.add_argument("--grande", help="umbral (por defecto 500M)")
-    s.add_argument("--remoto", help="remoto de rclone para ofrecer subir a Drive")
-    s.add_argument("--simular", action="store_true")
+    s = con_ruta("big", "Pregunta por cada archivo grande si lo seguís necesitando")
+    s.add_argument("--big", dest="grande", help="umbral (por defecto 500M)")
+    s.add_argument("--remote", dest="remoto", help="remoto de rclone para ofrecer subir a Drive")
+    simular(s)
     s.set_defaults(func=cmd_grandes)
 
-    s = con_ruta("medios", "Achica imágenes, recomprime videos y pasa WAV a FLAC (solo lo que pidas)")
-    s.add_argument("--imagenes", action="store_true")
+    s = con_ruta("media", "Achica imágenes, recomprime videos y pasa WAV a FLAC (solo lo que pidas)")
+    s.add_argument("--images", dest="imagenes", action="store_true")
     s.add_argument("--videos", action="store_true")
     s.add_argument("--audio", action="store_true", help="WAV/AIFF → FLAC (sin pérdida)")
-    s.add_argument("--convertir", action="store_true", help="permitir cambiar formato (BMP/TIFF → PNG)")
-    s.add_argument("--incluir-proyectos", action="store_true", help="tocar también medios dentro de proyectos")
-    s.add_argument("--lado", type=int, help="lado máximo en píxeles (por defecto 2560)")
-    s.add_argument("--calidad", type=int, help="calidad JPEG (por defecto 85)")
+    s.add_argument("--convert", dest="convertir", action="store_true",
+                   help="permitir cambiar formato (BMP/TIFF → PNG)")
+    s.add_argument("--include-projects", dest="incluir_proyectos", action="store_true",
+                   help="tocar también medios dentro de proyectos")
+    s.add_argument("--max-side", dest="lado", type=int, help="lado máximo en píxeles (por defecto 2560)")
+    s.add_argument("--quality", dest="calidad", type=int, help="calidad JPEG (por defecto 85)")
     s.add_argument("--crf", type=int, help="CRF de video (por defecto 28)")
-    s.add_argument("--min-imagen", default="1M", help="ignorar imágenes más chicas (por defecto 1M)")
+    s.add_argument("--min-image", dest="min_imagen", default="1M", help="ignorar imágenes más chicas (por defecto 1M)")
     s.add_argument("--min-video", default="200M", help="ignorar videos más chicos (por defecto 200M)")
-    s.add_argument("--simular", action="store_true")
+    simular(s)
     s.set_defaults(func=cmd_medios)
 
-    s = con_ruta("comprimir", "Comprime cada proyecto (o subcarpeta) por separado y lo verifica")
-    s.add_argument("--formato", choices=("auto",) + archivado.FORMATOS)
-    s.add_argument("--nivel", choices=archivado.NIVELES)
+    s = con_ruta("compress", "Comprime cada proyecto (o subcarpeta) por separado y lo verifica")
+    s.add_argument("--format", dest="formato", choices=("auto",) + archivado.FORMATOS)
+    s.add_argument("--level", dest="nivel", choices=archivado.NIVELES)
     s.add_argument("--windows", action="store_true", help="preferir un formato cómodo de abrir en Windows (7z)")
-    s.add_argument("--carpetas", action="store_true",
+    s.add_argument("--folders", dest="carpetas", action="store_true",
                    help="comprimir cada subcarpeta directa de RUTA, sea proyecto o no")
-    s.add_argument("--destino", help="dónde dejar los comprimidos (por defecto, junto a cada carpeta)")
-    s.add_argument("--con-dependencias", action="store_true", help="incluir node_modules, .venv, etc.")
-    s.add_argument("--borrar-original", action="store_true",
+    s.add_argument("--dest", dest="destino", help="dónde dejar los comprimidos (por defecto, junto a cada carpeta)")
+    s.add_argument("--with-deps", dest="con_dependencias", action="store_true",
+                   help="incluir node_modules, .venv, etc.")
+    s.add_argument("--delete-original", dest="borrar_original", action="store_true",
                    help="ofrecer borrar la carpeta original después de verificar")
-    s.add_argument("--subir", action="store_true", help="subir cada comprimido a Drive con rclone")
-    s.add_argument("--remoto", help="remoto de rclone (ej: gdrive)")
-    s.add_argument("--carpeta-drive", help="carpeta dentro de Drive (por defecto Zipeadito)")
-    s.add_argument("--simular", action="store_true")
+    s.add_argument("--upload", dest="subir", action="store_true", help="subir cada comprimido a Drive con rclone")
+    s.add_argument("--remote", dest="remoto", help="remoto de rclone (ej: gdrive)")
+    s.add_argument("--drive-folder", dest="carpeta_drive", help="carpeta dentro de Drive (por defecto Zipeadito)")
+    simular(s)
     s.set_defaults(func=cmd_comprimir)
 
-    s = sub.add_parser("subir", help="Sube archivos a Drive con rclone (sin duplicar si ya están)")
-    s.add_argument("archivos", nargs="+")
-    s.add_argument("--remoto")
-    s.add_argument("--carpeta-drive")
-    s.add_argument("--subcarpeta", help="subcarpeta dentro de la carpeta de Drive")
+    s = sub.add_parser("upload", help="Sube archivos a Drive con rclone (sin duplicar si ya están)")
+    s.add_argument("archivos", metavar="files", nargs="+")
+    s.add_argument("--remote", dest="remoto")
+    s.add_argument("--drive-folder", dest="carpeta_drive")
+    s.add_argument("--subfolder", dest="subcarpeta", help="subcarpeta dentro de la carpeta de Drive")
     s.set_defaults(func=cmd_subir)
 
-    s = sub.add_parser("restaurar", help="Vuelve a dejar una carpeta comprimida donde estaba (local o desde Drive)")
-    s.add_argument("objetivo", help="nombre (ver `zipeadito archivados`), archivo comprimido o remoto:ruta de rclone")
-    s.add_argument("--en", help="carpeta donde extraer (por defecto, donde estaba la original)")
+    s = sub.add_parser("restore", help="Vuelve a dejar una carpeta comprimida donde estaba (local o desde Drive)")
+    s.add_argument("objetivo", metavar="target",
+                   help="nombre (ver `zipeadito archived`), archivo comprimido o remoto:ruta de rclone")
+    s.add_argument("--to", dest="en", help="carpeta donde extraer (por defecto, donde estaba la original)")
     s.set_defaults(func=cmd_restaurar)
 
-    s = sub.add_parser("archivados", help="Lista lo que comprimiste y dónde está (local, Drive)")
+    s = sub.add_parser("archived", help="Lista lo que comprimiste y dónde está (local, Drive)")
     s.set_defaults(func=cmd_archivados)
 
-    s = con_ruta("organizar", "Agrupa carpetas parecidas en subcarpetas, con plan previo y deshacer")
-    s.add_argument("--por", choices=("nombres", "tipo", "ia"), default="nombres",
-                   help="nombres: TP1, TP2 → TP/; tipo: python/, web-js/…; ia: lo que sugiera el modelo")
+    s = con_ruta("organize", "Agrupa carpetas parecidas en subcarpetas, con plan previo y deshacer")
+    s.add_argument("--by", dest="por", type=_por, choices=("names", "type", "ai"), default="names",
+                   help="names: TP1, TP2 → TP/; type: python/, web-js/…; ai: lo que sugiera el modelo")
     s.add_argument("--plan", help="aplicar un plan guardado (JSON) en lugar de calcular uno")
-    s.add_argument("--exportar", help="guardar el plan en un JSON para revisarlo o editarlo")
-    s.add_argument("--proveedor", choices=("anthropic", "ollama", "comando"), help="con --por ia")
-    s.add_argument("--modelo")
-    s.add_argument("--contenido", action="store_true", help="con --por ia: mandar el comienzo del README")
-    s.add_argument("--mostrar", action="store_true", help="con --por ia: mostrar lo que se envía")
-    s.add_argument("--simular", action="store_true")
+    s.add_argument("--export", dest="exportar", help="guardar el plan en un JSON para revisarlo o editarlo")
+    s.add_argument("--provider", dest="proveedor", type=_proveedor, choices=("anthropic", "ollama", "command"),
+                   help="con --by ai")
+    s.add_argument("--model", dest="modelo")
+    s.add_argument("--content", dest="contenido", action="store_true", help="con --by ai: mandar el comienzo del README")
+    s.add_argument("--show", dest="mostrar", action="store_true", help="con --by ai: mostrar lo que se envía")
+    simular(s)
     s.set_defaults(func=cmd_organizar)
 
-    s = sub.add_parser("deshacer", help="Vuelve atrás la última reorganización")
-    s.add_argument("registro", nargs="?", help="registro concreto (por defecto, el último)")
-    s.add_argument("--simular", action="store_true")
+    s = sub.add_parser("undo", help="Vuelve atrás la última reorganización")
+    s.add_argument("registro", metavar="log", nargs="?", help="registro concreto (por defecto, el último)")
+    simular(s)
     s.set_defaults(func=cmd_deshacer)
 
-    s = con_ruta("duplicados", "Busca archivos repetidos y deja una sola copia (o enlaces duros)")
+    s = con_ruta("duplicates", "Busca archivos repetidos y deja una sola copia (o enlaces duros)")
     s.add_argument("--min", default="1M", help="ignorar archivos más chicos (por defecto 1M)")
-    s.add_argument("--simular", action="store_true")
+    simular(s)
     s.set_defaults(func=cmd_duplicados)
 
     s = sub.add_parser("caches", help="Vacía cachés de pacman, AUR, npm, pip, cargo, Docker, etc.")
-    s.add_argument("--simular", action="store_true", help="solo medir")
+    simular(s, "solo medir")
     s.set_defaults(func=cmd_caches)
 
-    s = sub.add_parser("vigilar", help="Avisa si el disco pasa tu tope (no borra nada)")
-    s.add_argument("rutas", nargs="*", help="discos a revisar (por defecto el del sistema y tu carpeta personal)")
-    s.add_argument("--tope", type=float, help="porcentaje (por defecto 80)")
-    s.add_argument("--notificar", action="store_true", help="mandar también una notificación de escritorio")
-    s.add_argument("--instalar", action="store_true", help="revisar solo, cada cierto tiempo (systemd, Programador de tareas o launchd)")
-    s.add_argument("--cada", type=int, help="con --instalar: cada cuántas horas (por defecto 6)")
-    s.add_argument("--desinstalar", action="store_true", help="sacar la revisión automática")
-    s.add_argument("--comprimir", action="store_true",
+    s = sub.add_parser("watch", help="Avisa si el disco pasa tu tope (no borra nada)")
+    s.add_argument("rutas", metavar="paths", nargs="*",
+                   help="discos a revisar (por defecto el del sistema y tu carpeta personal)")
+    s.add_argument("--limit", dest="tope", type=float, help="porcentaje (por defecto 80)")
+    s.add_argument("--notify", dest="notificar", action="store_true",
+                   help="mandar también una notificación de escritorio")
+    s.add_argument("--install", dest="instalar", action="store_true",
+                   help="revisar solo, cada cierto tiempo (systemd, Programador de tareas o launchd)")
+    s.add_argument("--every", dest="cada", type=int, help="con --install: cada cuántas horas (por defecto 6)")
+    s.add_argument("--uninstall", dest="desinstalar", action="store_true", help="sacar la revisión automática")
+    s.add_argument("--compress", dest="comprimir", action="store_true",
                    help="si pasaste el tope, ofrecer comprimir proyectos sin uso (pregunta por cada uno)")
-    s.add_argument("--en", help="con --comprimir: dónde buscar los proyectos (por defecto tu carpeta personal)")
-    s.add_argument("--sin-uso", help="con --comprimir: antigüedad mínima (30d, 6m, 1a)")
-    s.add_argument("--simular", action="store_true", help="con --comprimir: mostrar sin comprimir")
+    s.add_argument("--to", dest="en",
+                   help="con --compress: dónde buscar los proyectos (por defecto tu carpeta personal)")
+    s.add_argument("--unused-for", dest="sin_uso", help="con --compress: antigüedad mínima (30d, 6m, 1a)")
+    simular(s, "con --compress: mostrar sin comprimir")
     s.set_defaults(func=cmd_vigilar)
 
-    s = con_ruta("ia", "Pide a un modelo de IA que clasifique tus proyectos y sugiera qué hacer")
-    s.add_argument("--proveedor", choices=("anthropic", "ollama", "comando"))
-    s.add_argument("--modelo")
-    s.add_argument("--contenido", action="store_true", help="mandar también el comienzo del README")
-    s.add_argument("--mostrar", action="store_true", help="mostrar exactamente lo que se envía")
-    s.add_argument("--guardar", help="guardar el resultado en un JSON")
-    s.add_argument("--clave", action="store_true", help="guardar la clave de Anthropic en el llavero del sistema")
-    s.add_argument("--borrar-clave", action="store_true", help="borrar la clave guardada")
-    s.add_argument("--probar", action="store_true", help="probar la conexión sin mandar tus datos")
+    s = con_ruta("ai", "Pide a un modelo de IA que clasifique tus proyectos y sugiera qué hacer")
+    s.add_argument("--provider", dest="proveedor", type=_proveedor, choices=("anthropic", "ollama", "command"))
+    s.add_argument("--model", dest="modelo")
+    s.add_argument("--content", dest="contenido", action="store_true", help="mandar también el comienzo del README")
+    s.add_argument("--show", dest="mostrar", action="store_true", help="mostrar exactamente lo que se envía")
+    s.add_argument("--save", dest="guardar", help="guardar el resultado en un JSON")
+    s.add_argument("--key", dest="clave", action="store_true",
+                   help="guardar la clave de Anthropic en el llavero del sistema")
+    s.add_argument("--delete-key", dest="borrar_clave", action="store_true", help="borrar la clave guardada")
+    s.add_argument("--test", dest="probar", action="store_true", help="probar la conexión sin mandar tus datos")
     s.set_defaults(func=cmd_ia)
 
     s = sub.add_parser("gui", help="Abre la interfaz gráfica")
     s.set_defaults(func=cmd_gui)
 
-    s = con_ruta("todo", "Asistente paso a paso con todo lo anterior")
-    s.add_argument("--grande")
-    s.add_argument("--remoto")
-    s.add_argument("--carpeta-drive")
-    s.add_argument("--simular", action="store_true")
+    s = con_ruta("wizard", "Asistente paso a paso con todo lo anterior")
+    s.add_argument("--big", dest="grande")
+    s.add_argument("--remote", dest="remoto")
+    s.add_argument("--drive-folder", dest="carpeta_drive")
+    simular(s)
     s.set_defaults(func=cmd_todo)
 
-    s = sub.add_parser("dependencias", help="Muestra qué falta en esta compu y lo instala si querés")
-    s.add_argument("--instalar", action="store_true", help="preguntar por cada cosa que falta e instalarla")
+    s = sub.add_parser("deps", help="Muestra qué falta en esta compu y lo instala si querés")
+    s.add_argument("--install", dest="instalar", action="store_true",
+                   help="preguntar por cada cosa que falta e instalarla")
     s.set_defaults(func=cmd_dependencias)
 
-    s = sub.add_parser("historial", help="Muestra lo que Zipeadito borró, movió o comprimió (fecha, ruta, tamaño y destino)")
+    s = sub.add_parser("history", help="Muestra lo que Zipeadito borró, movió o comprimió (fecha, ruta, tamaño y destino)")
     s.add_argument("-n", type=int, default=50, help="cuántas líneas mostrar (las últimas; por defecto 50)")
-    s.add_argument("--buscar", help="mostrar solo las líneas que contengan este texto (ej: una fecha o una ruta)")
+    s.add_argument("--search", dest="buscar",
+                   help="mostrar solo las líneas que contengan este texto (ej: una fecha o una ruta)")
     s.set_defaults(func=cmd_historial)
 
-    s = sub.add_parser("paquetes", help="Lista los paquetes de pacman por tamaño y permite desinstalarlos (solo Arch)")
+    s = sub.add_parser("packages", help="Lista los paquetes de pacman por tamaño y permite desinstalarlos (solo Arch)")
     s.add_argument("-n", type=int, default=25, help="cuántos paquetes mostrar (por defecto 25)")
-    s.add_argument("--explicitos", action="store_true", help="solo los que instalaste vos (no dependencias)")
-    s.add_argument("--desinstalar", action="store_true", help="elegir cuáles desinstalar (pacman -Rns)")
-    s.add_argument("--simular", action="store_true", help="mostrar lo que haría sin desinstalar nada")
+    s.add_argument("--explicit", dest="explicitos", action="store_true",
+                   help="solo los que instalaste vos (no dependencias)")
+    s.add_argument("--uninstall", dest="desinstalar", action="store_true",
+                   help="elegir cuáles desinstalar (pacman -Rns)")
+    simular(s, "mostrar lo que haría sin desinstalar nada")
     s.set_defaults(func=cmd_paquetes)
 
-    s = sub.add_parser("explorar", help="Explorador interactivo del disco: qué ocupa más, y borrar lo que elijas")
-    s.add_argument("ruta", nargs="?", default="~", help="carpeta por donde empezar (por defecto tu carpeta personal)")
+    s = sub.add_parser("explore", help="Explorador interactivo del disco: qué ocupa más, y borrar lo que elijas")
+    s.add_argument("ruta", metavar="path", nargs="?", default="~",
+                   help="carpeta por donde empezar (por defecto tu carpeta personal)")
     s.add_argument("-n", type=int, default=30, help="cuántas filas mostrar (por defecto 30)")
-    s.add_argument("--definitivo", action="store_true", help="borrar sin pasar por la papelera (se puede cambiar con p)")
-    s.add_argument("--simular", action="store_true", help="mostrar lo que haría sin borrar nada")
+    s.add_argument("--permanent", dest="definitivo", action="store_true",
+                   help="borrar sin pasar por la papelera (se puede cambiar con p)")
+    simular(s, "mostrar lo que haría sin borrar nada")
     s.set_defaults(func=cmd_explorar)
 
     s = sub.add_parser("config", help="Crea la configuración y revisa qué herramientas faltan")
     s.set_defaults(func=cmd_config)
+    _metavars_en_ingles(p)
     return p
 
 
 def _idioma_previo(argv: list[str]) -> tuple[str | None, str | None]:
-    """Mira --config y --idioma antes de armar el parser, así la ayuda ya sale en el idioma elegido."""
-    previo = argparse.ArgumentParser(add_help=False)
+    """Mira --config y --language antes de armar el parser, así la ayuda ya sale en el idioma elegido."""
+    previo = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
     previo.add_argument("--config")
-    previo.add_argument("--idioma")
+    previo.add_argument("--language", dest="idioma")
     conocidos, _ = previo.parse_known_args(argv)
     return conocidos.config, conocidos.idioma
 
 
 def main(argv: list[str] | None = None) -> int:
-    argv = sys.argv[1:] if argv is None else list(argv)
+    argv = traducir_argv(sys.argv[1:] if argv is None else list(argv))
     ruta_cfg, idioma = _idioma_previo(argv)
     try:
         cfg = config.cargar(ruta_cfg)
@@ -954,6 +1052,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _main(argv: list[str], cfg: dict | None) -> int:
+    argv = traducir_argv(argv)
     parser = construir_parser()
     idiomas.traducir_ayuda(parser)
     args = parser.parse_args(argv)
@@ -964,7 +1063,7 @@ def _main(argv: list[str], cfg: dict | None) -> int:
         return 2
     try:
         return args.func(args, cfg)
-    except BrokenPipeError:  # ej: zipeadito escanear | head
+    except BrokenPipeError:  # ej: zipeadito scan | head
         os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
         return 0
     except KeyboardInterrupt:
