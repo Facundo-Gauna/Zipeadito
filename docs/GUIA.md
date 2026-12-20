@@ -28,7 +28,7 @@ tipo de proyecto, duplicados, cachés y el aviso de disco. Con IA además clasif
 sugiere qué hacer con él y propone cómo reorganizar las carpetas por tema o contenido.
 
 Aparte están los programas del sistema que Zipeadito usa si los tenés (7-Zip, rclone, zstd, git,
-ffmpeg, Pillow, Tkinter…). La página **Programas** de la ventana, o `zipeadito dependencias`,
+ffmpeg, Pillow, Tkinter…). La página **Programas** de la ventana, o `zipeadito deps`,
 muestra cuáles faltan en tu compu y los instala con el gestor de tu sistema, siempre mostrando
 el comando y preguntando antes.
 
@@ -109,11 +109,11 @@ instalan desde **Programas**. Como todavía no está firmada:
 La app también sirve para la terminal:
 
 - **Windows**: al lado de `Zipeadito.exe` (la ventana) viene `zipeadito-cli.exe`, para el Símbolo
-  del sistema o PowerShell: `zipeadito-cli escanear %USERPROFILE%`. Si agregás esa carpeta al PATH
+  del sistema o PowerShell: `zipeadito-cli scan %USERPROFILE%`. Si agregás esa carpeta al PATH
   lo podés usar desde cualquier lado.
-- **macOS**: `/Applications/Zipeadito.app/Contents/MacOS/Zipeadito escanear ~`. Para escribir menos,
+- **macOS**: `/Applications/Zipeadito.app/Contents/MacOS/Zipeadito scan ~`. Para escribir menos,
   agregá a `~/.zshrc` la línea `alias zipeadito=/Applications/Zipeadito.app/Contents/MacOS/Zipeadito`.
-- **Linux**: sin nada abre la ventana, y con un comando (`./zipeadito escanear ~`) funciona como
+- **Linux**: sin nada abre la ventana, y con un comando (`./zipeadito scan ~`) funciona como
   `zipeadito`.
 
 ### Con Python
@@ -124,6 +124,17 @@ instalar ningún programa extra (Python ya trae zstd), lo que viene bien en Wind
 El instalador pregunta qué partes querés (núcleo siempre; ventana e IA opcionales), usa
 **pipx** para que Zipeadito quede en su propio entorno sin tocar el Python del sistema, muestra
 cada comando antes de correrlo y al final revisa qué programas faltan.
+
+Si la instalación de la ventana (o de la IA) falló, volvé a correr `python instalar.py`: reinstala
+Zipeadito y la arregla. A mano, el mismo paso es:
+
+```bash
+pipx inject --force --include-apps --pip-args=--no-deps zipeadito <repo>/paquetes/zipeadito-gui
+```
+
+(`<repo>` es la carpeta donde clonaste Zipeadito; para la IA, `paquetes/zipeadito-ia` y sin
+`--include-apps`.) Hace falta `--no-deps` porque el núcleo `zipeadito` ya está en el entorno de
+pipx y no está en PyPI, y el instalador de pipx (uv) fallaría buscándolo ahí.
 
 ### Arch Linux
 
@@ -156,8 +167,8 @@ leer Documentos, Escritorio o Descargas, macOS te va a pedir permiso la primera 
 ### Agregar o quitar partes después
 
 ```bash
-zipeadito dependencias              # qué hay y qué falta
-zipeadito dependencias --instalar   # pregunta por cada cosa y muestra los comandos antes
+zipeadito deps              # qué hay y qué falta
+zipeadito deps --install   # pregunta por cada cosa y muestra los comandos antes
 ```
 
 O desde la página **Programas**. Para agregar la IA a mano:
@@ -180,7 +191,7 @@ rclone config
 ```
 
 Después poné `remoto = "gdrive"` en la sección `[drive]` de la configuración
-o pasalo con `--remoto gdrive`. Los archivos quedan en la carpeta `Zipeadito/` de tu Drive,
+o pasalo con `--remote gdrive`. Los archivos quedan en la carpeta `Zipeadito/` de tu Drive,
 respetando la estructura de carpetas (por ejemplo `Zipeadito/facultad/proyectos/TP1.tar.zst`).
 
 ## Uso
@@ -188,90 +199,93 @@ respetando la estructura de carpetas (por ejemplo `Zipeadito/facultad/proyectos/
 Lo más simple es el asistente, que va paso a paso y pregunta en cada uno:
 
 ```bash
-zipeadito todo ~/Facundo --simular   # primero, solo para ver
-zipeadito todo ~/Facundo
+zipeadito wizard ~/Facundo --dry-run   # primero, solo para ver
+zipeadito wizard ~/Facundo
 ```
 
 O cada parte por separado:
 
 ```bash
 # 1. Ver qué ocupa espacio (no toca nada)
-zipeadito escanear ~/Facundo
-zipeadito escanear ~/Facundo --estimar            # además estima cuánto achicaría comprimir
+zipeadito scan ~/Facundo
+zipeadito scan ~/Facundo --estimate            # además estima cuánto achicaría comprimir
 
 # 2. Borrar dependencias de proyectos sin cambios hace más de 6 meses
-zipeadito limpiar ~/Facundo --simular
-zipeadito limpiar ~/Facundo
-zipeadito limpiar ~/Facundo --sin-uso 1a          # solo los de hace más de un año
-zipeadito limpiar ~/Facundo --tipo cache          # solo cachés (__pycache__, .pytest_cache…)
+zipeadito clean ~/Facundo --dry-run
+zipeadito clean ~/Facundo
+zipeadito clean ~/Facundo --unused-for 1a          # solo los de hace más de un año
+zipeadito clean ~/Facundo --type cache          # solo cachés (__pycache__, .pytest_cache…)
 
 # 3. Revisar archivos de más de 1 GB
-zipeadito grandes ~ --grande 1G --remoto gdrive
+zipeadito big ~ --big 1G --remote gdrive
 
 # 4. Fotos, videos y audio (solo lo que nombres)
-zipeadito medios ~/Facundo/fotos --imagenes --simular
-zipeadito medios ~/Facundo/fotos --imagenes --lado 1920 --calidad 80
-zipeadito medios ~/Videos --videos --crf 30
-zipeadito medios ~/Facundo --audio
+zipeadito media ~/Facundo/fotos --images --dry-run
+zipeadito media ~/Facundo/fotos --images --max-side 1920 --quality 80
+zipeadito media ~/Videos --videos --crf 30
+zipeadito media ~/Facundo --audio
 
 # 5. Comprimir proyectos inactivos (cada uno en su propio archivo)
-zipeadito comprimir ~/Facundo/facultad --simular
-zipeadito comprimir ~/Facundo/facultad --borrar-original --subir
-zipeadito comprimir ~/Facundo/facultad/proyectos/TP1     # uno solo, aunque esté activo
-zipeadito comprimir ~/Facundo/ideas --carpetas           # cada subcarpeta, sea proyecto o no
-zipeadito comprimir ~/Facundo --destino ~/Archivados     # dejar los comprimidos en otro lado
+zipeadito compress ~/Facundo/facultad --dry-run
+zipeadito compress ~/Facundo/facultad --delete-original --upload
+zipeadito compress ~/Facundo/facultad/proyectos/TP1     # uno solo, aunque esté activo
+zipeadito compress ~/Facundo/ideas --folders           # cada subcarpeta, sea proyecto o no
+zipeadito compress ~/Facundo --dest ~/Archivados     # dejar los comprimidos en otro lado
 
 # 6. Subir archivos sueltos a Drive
-zipeadito subir TP1.tar.zst --remoto gdrive --subcarpeta facultad
+zipeadito upload TP1.tar.zst --remote gdrive --subfolder facultad
 
 # 7. Ver lo que comprimiste y volver a tenerlo donde estaba
-zipeadito archivados                       # lista: carpeta original, si está local o en Drive
-zipeadito restaurar TP1                    # lo baja de Drive si hace falta y lo deja donde estaba
-zipeadito restaurar TP1.tar.zst            # desde un archivo local
-zipeadito restaurar gdrive:Zipeadito/facultad/TP1.tar.zst --en ~/Facundo/facultad
+zipeadito archived                       # lista: carpeta original, si está local o en Drive
+zipeadito restore TP1                    # lo baja de Drive si hace falta y lo deja donde estaba
+zipeadito restore TP1.tar.zst            # desde un archivo local
+zipeadito restore gdrive:Zipeadito/facultad/TP1.tar.zst --to ~/Facundo/facultad
 
 # 8. Reorganizar carpetas (muestra el plan y pregunta antes de mover)
-zipeadito organizar ~/Facundo/facultad --simular            # TP1, TP2, tp-final → TP/
-zipeadito organizar ~/Facundo/proyectos --por tipo          # python/, web-js/, rust/…
-zipeadito organizar ~/Facundo --por ia --proveedor ollama   # según lo que sugiera la IA
-zipeadito organizar ~/Facundo --exportar plan.json --simular   # guardar el plan, editarlo…
-zipeadito organizar ~/Facundo --plan plan.json                 # …y aplicarlo
-zipeadito deshacer                                          # vuelve atrás la última reorganización
+zipeadito organize ~/Facundo/facultad --dry-run            # TP1, TP2, tp-final → TP/
+zipeadito organize ~/Facundo/proyectos --by type          # python/, web-js/, rust/…
+zipeadito organize ~/Facundo --by ai --provider ollama   # según lo que sugiera la IA
+zipeadito organize ~/Facundo --export plan.json --dry-run   # guardar el plan, editarlo…
+zipeadito organize ~/Facundo --plan plan.json                 # …y aplicarlo
+zipeadito undo                                          # vuelve atrás la última reorganización
 
 # 9. Archivos repetidos de 1 MB o más
-zipeadito duplicados ~/Facundo --simular
-zipeadito duplicados ~ --min 50M
+zipeadito duplicates ~/Facundo --dry-run
+zipeadito duplicates ~ --min 50M
 
 # 10. Cachés del sistema (pregunta por cada una; las de pacman y el journal piden tu contraseña)
-zipeadito caches --simular
+zipeadito caches --dry-run
 zipeadito caches
 
 # 11. Aviso de disco lleno (nunca borra)
-zipeadito vigilar                          # revisa / y ~ ahora mismo contra el tope (80%)
-zipeadito vigilar --instalar               # que revise solo cada 6 h y avise con una notificación
-zipeadito vigilar --instalar --tope 75 --cada 12
-zipeadito vigilar --desinstalar
-zipeadito vigilar --comprimir              # si pasaste el tope, ofrece comprimir proyectos sin uso
+zipeadito watch                          # revisa / y ~ ahora mismo contra el tope (80%)
+zipeadito watch --install               # que revise solo cada 6 h y avise con una notificación
+zipeadito watch --install --limit 75 --every 12
+zipeadito watch --uninstall
+zipeadito watch --compress              # si pasaste el tope, ofrece comprimir proyectos sin uso
 
 # 12. Pedirle sugerencias a una IA
-zipeadito ia ~/Facundo --proveedor ollama --mostrar
+zipeadito ai ~/Facundo --provider ollama --show
 
 # 13. Explorar el disco carpeta por carpeta y borrar lo que elijas
-zipeadito explorar                         # arranca en tu carpeta personal
-zipeadito explorar ~/.cache --simular      # muestra lo que haría, no borra nada
+zipeadito explore                         # arranca en tu carpeta personal
+zipeadito explore ~/.cache --dry-run      # muestra lo que haría, no borra nada
 
 # 14. Paquetes instalados, de más pesado a más liviano (solo Arch)
-zipeadito paquetes                         # los 25 más grandes, con avisos de .pacnew/.pacsave
-zipeadito paquetes --explicitos -n 50      # solo los que instalaste vos
-zipeadito paquetes --desinstalar --simular
+zipeadito packages                         # los 25 más grandes, con avisos de .pacnew/.pacsave
+zipeadito packages --explicit -n 50      # solo los que instalaste vos
+zipeadito packages --uninstall --dry-run
 
 # 15. Ver qué borró o movió Zipeadito
-zipeadito historial                        # las últimas 50 líneas
-zipeadito historial -n 200 --buscar 2026-12   # una fecha, una ruta o cualquier texto
+zipeadito history                        # las últimas 50 líneas
+zipeadito history -n 200 --search 2026-12   # una fecha, una ruta o cualquier texto
 ```
 
 Las edades se escriben como `30d`, `2s` (semanas), `6m` (meses) o `1a` (años), y los tamaños
-como `500M` o `2G`. `zipeadito COMANDO --help` muestra todas las opciones.
+como `500M` o `2G`. `zipeadito COMMAND --help` muestra todas las opciones.
+
+Los comandos y las opciones van en inglés (el idioma por defecto), pero los nombres viejos en
+español siguen andando como alias; más en [Idioma](#idioma).
 
 ### Cómo decide si un proyecto está "inactivo"
 
@@ -287,10 +301,10 @@ con `noatime`, te avisa y usa solo la fecha de cambios.
 | Mayormente código y texto | `.tar.zst` nivel 19 | Comprime casi tanto como 7z, descomprime muchísimo más rápido y guarda permisos, enlaces y carpetas vacías de Linux |
 | 80% o más ya comprimido (jpg, mp4, zip, pdf…) | `.tar.zst` nivel 3 | Volver a comprimir no ahorra casi nada; solo empaqueta rápido |
 | Querés abrirlo en Windows (`--windows`) | `.7z` | 7-Zip lo abre en Windows sin problemas |
-| Lo elegís vos | `--formato` (tar.zst, 7z, zip, tar.xz o tar) y `--nivel` (rapido, normal, alto o maximo) | Para casos especiales |
+| Lo elegís vos | `--format` (tar.zst, 7z, zip, tar.xz o tar) y `--level` (rapido, normal, alto o maximo) | Para casos especiales |
 
 Por defecto **las dependencias quedan afuera del comprimido** (se reinstalan con
-`npm install`, `pip install -r requirements.txt`, etc.). Usá `--con-dependencias` si las
+`npm install`, `pip install -r requirements.txt`, etc.). Usá `--with-deps` si las
 querés adentro. `.git` sí entra, así no perdés el historial.
 
 Si el comprimido sale más grande que el original (pasa con carpetas mínimas), lo descarta.
@@ -325,9 +339,9 @@ ruta, con cinco columnas separadas por tabulaciones: **fecha**, **acción**, **r
 solo tres columnas (fecha, acción y ruta) y se muestran igual.
 
 ```bash
-zipeadito historial                    # las últimas 50 líneas
-zipeadito historial -n 200             # más líneas
-zipeadito historial --buscar facultad  # solo las que contengan ese texto
+zipeadito history                    # las últimas 50 líneas
+zipeadito history -n 200             # más líneas
+zipeadito history --search facultad  # solo las que contengan ese texto
 ```
 
 En la ventana está la pestaña **Historial** de Liberar, con las últimas 500.
@@ -337,7 +351,7 @@ En la ventana está la pestaña **Historial** de Liberar, con las últimas 500.
 Antes de comprimir un proyecto (y otra vez antes de ofrecer borrar el original) revisa cada
 repo de git que hay adentro y te avisa si tiene archivos sin commitear, commits sin pushear,
 ramas que nunca se subieron, stashes guardados o si directamente no tiene remoto. En ese caso
-la pregunta "¿Comprimir igual?" viene con **no** por defecto. `zipeadito escanear` también lo
+la pregunta "¿Comprimir igual?" viene con **no** por defecto. `zipeadito scan` también lo
 muestra al lado de cada proyecto inactivo. La revisión no modifica el repo (usa
 `git --no-optional-locks`, así no cambia ni la fecha de `.git/index`).
 
@@ -347,7 +361,7 @@ muestra al lado de cada proyecto inactivo. La revisión no modifica el repo (usa
 - Descarta cualquier movimiento que pisaría algo que ya existe, que saldría de la carpeta
   que indicaste, que movería una carpeta adentro de sí misma o que cruzaría a otro disco.
 - Mueve con `rename` (instantáneo, no copia nada) y anota cada movimiento apenas lo hace en
-  `~/.local/state/zipeadito/movimientos/`. `zipeadito deshacer` lee ese registro, devuelve
+  `~/.local/state/zipeadito/movimientos/`. `zipeadito undo` lee ese registro, devuelve
   todo a su lugar y borra las carpetas nuevas que quedaron vacías.
 - Avisa si mover rompería algo: un `.venv` de Python o una caché de CMake guardan la ruta
   absoluta, así que después de moverlos conviene recrearlos.
@@ -396,28 +410,28 @@ solo se ve si hay `pacman`.
 
 ### Explorar el disco
 
-`zipeadito explorar [ruta]` muestra las carpetas y archivos de más grande a más chico, con su
+`zipeadito explore [ruta]` muestra las carpetas y archivos de más grande a más chico, con su
 tamaño y el porcentaje. Se maneja con: un número (entrar a esa carpeta), `..` (subir),
 `b 1,3-5` (borrar esa selección), `p` (alternar papelera / borrar para siempre) y `q` (salir).
 Antes de borrar lista lo elegido con sus tamaños y confirma (por defecto, no); las carpetas
-delicadas piden una confirmación extra. Con `--definitivo` arranca sin papelera, `-n` cambia
-cuántas filas se ven y `--simular` no toca nada. Al final dice **«Liberado»** si fue definitivo o
+delicadas piden una confirmación extra. Con `--permanent` arranca sin papelera, `-n` cambia
+cuántas filas se ven y `--dry-run` no toca nada. Al final dice **«Liberado»** si fue definitivo o
 **«Movido a la papelera»** si no. `~/.cache` se explora sin confirmación extra.
 
 ### Paquetes (solo Arch Linux)
 
-`zipeadito paquetes` lista los paquetes instalados con su tamaño y tipo (explícito, dependencia o
+`zipeadito packages` lista los paquetes instalados con su tamaño y tipo (explícito, dependencia o
 AUR), el total y avisos de archivos `.pacnew` / `.pacsave` que quedaron en `/etc`. Con
-`--explicitos` muestra solo los que instalaste vos. Con `--desinstalar` elegís cuáles sacar
+`--explicit` muestra solo los que instalaste vos. Con `--uninstall` elegís cuáles sacar
 (`1,3,5-7`) y **primero muestra todo lo que `pacman -Rns` se llevaría** (los paquetes que elegiste
 más las dependencias que quedarían sin uso) y pregunta. Recién ahí corre `pacman -Rns`, con `sudo`
 en la terminal o con la ventana de `pkexec` en la interfaz. Sin `pacman` avisa y no hace nada.
 
 ### Aviso al 80%
 
-`zipeadito vigilar` mira el disco del sistema (`/` o `C:\`) y tu carpeta personal (si son el
+`zipeadito watch` mira el disco del sistema (`/` o `C:\`) y tu carpeta personal (si son el
 mismo disco, lo cuenta una vez). Si pasan el tope te dice cuánto hay que liberar para bajar y
-qué podrías limpiar. Con `--instalar` (o **Activar** en la interfaz) queda revisando solo,
+qué podrías limpiar. Con `--install` (o **Activar** en la interfaz) queda revisando solo,
 cada 6 horas, sin permisos de administrador:
 
 - **Linux**: temporizador de systemd de tu usuario (`~/.config/systemd/user/zipeadito-vigilar.*`)
@@ -436,9 +450,9 @@ proyectos que no tocás hace tiempo (6 meses por defecto), pero **nunca comprime
   comprimir, y la tarjeta del disco tiene el botón **Ver qué comprimir**. Si decís que sí, te
   pregunta por cada proyecto antes de comprimirlo. Con el **Modo prueba** prendido te avisa y solo
   muestra lo que haría.
-- En la terminal: `zipeadito vigilar --comprimir` revisa el disco; si pasaste el tope te pregunta si
-  querés ver los proyectos y después pregunta por cada uno. `--en ~/Facundo` elige dónde buscar,
-  `--sin-uso 1a` cambia la antigüedad y `--simular` muestra sin comprimir.
+- En la terminal: `zipeadito watch --compress` revisa el disco; si pasaste el tope te pregunta si
+  querés ver los proyectos y después pregunta por cada uno. `--to ~/Facundo` elige dónde buscar,
+  `--unused-for 1a` cambia la antigüedad y `--dry-run` muestra sin comprimir.
 - La revisión automática nunca comprime: la notificación solo te dice que abras Zipeadito.
 
 Se apaga con `ofrecer_comprimir = false` en `[vigilar]` o desde la página **Aviso de disco**, donde
@@ -448,7 +462,7 @@ también elegís en qué carpeta buscar (`buscar_en`, tu carpeta personal por de
 
 - Borrar dependencias (se pueden reinstalar, pero tarda).
 - Achicar fotos y videos: es con pérdida. Por eso pide confirmación por grupo y
-  por defecto no toca nada dentro de proyectos (`--incluir-proyectos` para incluirlos).
+  por defecto no toca nada dentro de proyectos (`--include-projects` para incluirlos).
 - La opción "mandar a la papelera" no libera espacio hasta que vacíes la papelera; por eso
   Zipeadito dice «Movido a la papelera» y no «Liberado».
 - Borrar copias repetidas y vaciar cachés (las cachés se vuelven a llenar solas cuando
@@ -467,22 +481,22 @@ también elegís en qué carpeta buscar (`buscar_en`, tu carpeta personal por de
 
 ## IA opcional
 
-Apagada por defecto. Se configura en `[ia]` o con `--proveedor`:
+Apagada por defecto. Se configura en `[ia]` o con `--provider`:
 
 - `ollama`: corre en tu compu, nada sale de tu máquina (`ollama pull llama3.2`).
 - `anthropic`: usa el SDK oficial. Tiene costo por uso.
 
 Los conectores son el paquete `zipeadito-ia`: se agregan desde la página **Programas**, con
-`zipeadito dependencias --instalar` o eligiendo la IA en el instalador. Sin ellos, Zipeadito
+`zipeadito deps --install` o eligiendo la IA en el instalador. Sin ellos, Zipeadito
 funciona igual y la opción «Lo que sugiera la IA» de Organizar aparece desactivada.
 - `comando`: cualquier programa tuyo que reciba JSON por stdin y devuelva JSON por stdout.
 
 ### La clave de API
 
 ```bash
-zipeadito ia --clave          # la pide sin mostrarla y la guarda
-zipeadito ia --probar         # prueba la conexión sin mandar tus datos
-zipeadito ia --borrar-clave
+zipeadito ai --key          # la pide sin mostrarla y la guarda
+zipeadito ai --test         # prueba la conexión sin mandar tus datos
+zipeadito ai --delete-key
 ```
 
 O desde la pestaña **IA** de la interfaz. La clave se guarda en el llavero del sistema
@@ -494,7 +508,7 @@ tiene prioridad. La clave nunca se escribe en la configuración ni en el registr
 ### Qué se envía
 
 Por defecto solo se mandan nombres de carpetas, tipos, tamaños, fechas y extensiones.
-Con `--contenido` también el comienzo de cada README. Con `--mostrar` ves exactamente lo
+Con `--content` también el comienzo de cada README. Con `--show` ves exactamente lo
 que se va a enviar, y siempre pregunta antes de mandar. La IA solo sugiere: no mueve ni borra nada.
 
 ## Configuración
@@ -514,7 +528,7 @@ grande = "500M"
 formato = "auto"
 nivel = "alto"
 excluir = ["~/Facundo/no-tocar"]
-idioma = "auto"            # auto (el del sistema) | es | en
+idioma = "en"              # en (por defecto) | es
 
 [drive]
 remoto = "gdrive"
@@ -539,16 +553,18 @@ buscar_en = "~"
 
 ### Idioma
 
-Zipeadito habla español o inglés. Con `idioma = "auto"` usa el idioma del sistema: si tu
-compu está en español (o no dice nada), queda en español; en cualquier otro idioma, en inglés.
-Se cambia en **Ajustes → Idioma / Language** (la ventana entera cambia la próxima vez que la
-abras), con `idioma = "es"` en la configuración, con `zipeadito --idioma en …` para una sola vez
-o con la variable `ZIPEADITO_IDIOMA=en`. Los nombres de los comandos (`limpiar`, `comprimir`…)
-quedan en español en los dos idiomas, así un script anda igual en cualquier compu.
+Zipeadito habla inglés o español, y **el inglés es el idioma por defecto** (el idioma del
+sistema ya no se usa). Los comandos y las opciones están en inglés (`scan`, `clean`, `compress`,
+`--dry-run`…) y `zipeadito --help` los muestra así. Los nombres viejos en español
+(`escanear`, `limpiar`, `--simular`…) siguen andando como alias, así los scripts y el aviso de
+disco que ya tenías instalado no se rompen. El español se elige en **Ajustes → Idioma / Language** (la ventana entera cambia la próxima vez que la
+abras), con `idioma = "es"` en la configuración, con `zipeadito --language es …` para una sola vez
+o con la variable `ZIPEADITO_IDIOMA=es`. Los nombres de los comandos son los mismos en los dos
+idiomas, así un script anda igual en cualquier compu.
 
 Lo que comprimís queda anotado en `archivados.json` (en `~/.local/state/zipeadito/`, en
 `%LOCALAPPDATA%\zipeadito\` o en `~/Library/Application Support/zipeadito/estado/`); de ahí sale
-`zipeadito archivados` y `zipeadito restaurar NOMBRE`.
+`zipeadito archived` y `zipeadito restore NOMBRE`.
 
 ## Qué se probó y en qué sistema
 

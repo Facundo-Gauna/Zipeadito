@@ -21,10 +21,10 @@ LUGARES = [
     ("paquetes/zipeadito-ia/zipeadito_ia/__init__.py", rf'(__version__ = "){V}(")'),
     ("paquetes/zipeadito-gui/pyproject.toml", rf'("zipeadito>=){V}(")'),
     ("paquetes/zipeadito-ia/pyproject.toml", rf'("zipeadito>=){V}(")'),
-    ("README.md", rf"(badge/versi%C3%B3n-){V}(-)"),
-    ("README.md", rf"(^Versión ){V}(\.)"),
-    ("README.en.md", rf"(badge/version-){V}(-)"),
-    ("README.en.md", rf"(^Version ){V}(\.)"),
+    ("README.md", rf"(badge/version-){V}(-)"),
+    ("README.md", rf"(^Version ){V}(\.)"),
+    ("README.es.md", rf"(badge/versi%C3%B3n-){V}(-)"),
+    ("README.es.md", rf"(^Versión ){V}(\.)"),
 ]
 
 

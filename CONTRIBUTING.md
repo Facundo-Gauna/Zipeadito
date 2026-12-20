@@ -10,7 +10,7 @@ o pisar, la verificación de los comprimidos y la posibilidad de deshacer.
 
 - **Error**: abrí un issue con la plantilla «Algo no funciona». Contá el sistema (Linux, Windows o
   macOS), cómo lo instalaste y qué comando o botón usaste. La salida de `zipeadito --version` y
-  `zipeadito dependencias` ayuda mucho.
+  `zipeadito deps` ayuda mucho.
 - **Idea**: usá la plantilla «Tengo una idea».
 - **Problema de seguridad**: no abras un issue público; seguí [SECURITY.md](SECURITY.md).
 

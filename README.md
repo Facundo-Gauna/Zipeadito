@@ -1,96 +1,96 @@
 <div align="center">
 
-**Español** · [English](README.en.md)
+**English** · [Español](README.es.md)
 
 # Zipeadito
 
-**Recuperá gigas de tu disco sin perder ni un proyecto.**
+**Win back gigabytes of disk space without losing a single project.**
 
-Encuentra los `node_modules`, `.venv` y `target` olvidados, comprime lo que no usás
-y lo sube a Google Drive. Todo con una ventana retro que te pregunta antes de tocar nada.
+Finds forgotten `node_modules`, `.venv` and `target` folders, compresses what you don't use
+and uploads it to Google Drive. All from a retro window that asks before touching anything.
 
-![Sin Python o Python 3.12+](https://img.shields.io/badge/Python-opcional-3776AB?logo=python&logoColor=white)
-![Linux](https://img.shields.io/badge/Linux-listo-1E7B34)
+![No Python needed, or Python 3.12+](https://img.shields.io/badge/Python-optional-3776AB?logo=python&logoColor=white)
+![Linux](https://img.shields.io/badge/Linux-ready-1E7B34)
 ![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-2B4C9B)
-![macOS](https://img.shields.io/badge/macOS-soportado-555555)
-![Versión](https://img.shields.io/badge/versi%C3%B3n-0.7.0-A35F00)
-![Licencia MIT](https://img.shields.io/badge/licencia-MIT-1E7B34)
+![macOS](https://img.shields.io/badge/macOS-supported-555555)
+![Version](https://img.shields.io/badge/version-0.7.0-A35F00)
+![MIT license](https://img.shields.io/badge/license-MIT-1E7B34)
 
-![Zipeadito en acción](docs/demo.gif)
+![Zipeadito in action](docs/demo.gif)
 
 </div>
 
-## El problema
+## The problem
 
-Tenés el disco al 80% y no sabés por qué. Abrís la carpeta de la facultad y cada TP viejo
-tiene 300 MB de `node_modules` que no tocás hace un año. Comprimir el disco entero no
-sirve, y borrar a mano da miedo: ¿y si después lo necesito?
+Your disk is at 80% and you don't know why. You open your old coursework folder and every
+assignment carries 300 MB of `node_modules` you haven't touched in a year. Compressing the
+whole disk doesn't help, and deleting by hand is scary: what if you need it later?
 
-**Zipeadito hace la limpieza por vos, proyecto por proyecto, y nunca borra nada sin
-preguntarte.**
+**Zipeadito cleans up for you, project by project, and never deletes anything without
+asking.**
 
-## Qué hace
+## What it does
 
 | | |
 |---|---|
-| 🔍 **Analiza** | Te dice en un número cuánto podés liberar y de dónde sale, sin tocar nada. |
-| 🧹 **Libera** | Borra dependencias y builds que se vuelven a crear con un comando (`npm install`, `pip install`…). Más de 40 tipos: Node, Python, Rust, Java, .NET, Flutter, PHP y más. |
-| 📦 **Comprime** | Cada proyecto en su propio archivo, con el mejor formato para su contenido. Comprueba que esté entero antes de ofrecerte borrar el original. |
-| ☁️ **Sube a Drive** | Con rclone, sin duplicar lo que ya está subido. Y lo restaura donde estaba con un clic. |
-| 🗂️ **Ordena** | Junta carpetas parecidas (`TP1`, `TP2`, `tp-final` → `TP/`) o por tipo de proyecto. Te muestra el plan y se puede deshacer. |
-| 🧰 **Limpia el sistema** | En Arch: paquetes huérfanos y los que más pesan, cachés (pacman, shaders, navegadores, JetBrains, wine, modelos de Hugging Face) y coredumps. Siempre muestra qué se va a sacar antes. |
-| 🧭 **Explora el disco** | Entrás carpeta por carpeta, ves qué pesa más y borrás lo que elijas, en la terminal o en la ventana. |
-| 🖼️ **Achica medios** | Fotos, videos y audio, solo si lo pedís. |
-| 🔔 **Te avisa** | Una notificación cuando el disco pasa tu tope (80% por defecto), y te ofrece comprimir lo que no usás, preguntando antes. |
-| 🤖 **IA opcional** | Ollama local, la API de Anthropic o tu propio programa, para clasificar y reorganizar por tema. Sin IA funciona todo igual. |
+| 🔍 **Analyze** | Tells you in one number how much you can free and where it comes from, without changing anything. |
+| 🧹 **Free up** | Deletes dependencies and builds that one command recreates (`npm install`, `pip install`…). Over 40 kinds: Node, Python, Rust, Java, .NET, Flutter, PHP and more. |
+| 📦 **Compress** | Each project into its own archive, in the best format for its content. It checks the archive is complete before offering to delete the original. |
+| ☁️ **Upload to Drive** | Through rclone, without duplicating what is already there. Restores it to its original place in one click. |
+| 🗂️ **Organize** | Groups similar folders (`TP1`, `TP2`, `tp-final` → `TP/`) or by project type. Shows you the plan first and can be undone. |
+| 🧰 **Clean the system** | On Arch: orphaned packages and the heaviest ones, caches (pacman, shaders, browsers, JetBrains, wine, Hugging Face models) and coredumps. Always shows what will go before removing it. |
+| 🧭 **Explore the disk** | Walk folder by folder, see what weighs most and delete what you pick, in the terminal or the window. |
+| 🖼️ **Shrink media** | Photos, videos and audio, only when you ask. |
+| 🔔 **Warns you** | A notification when the disk passes your limit (80% by default), and an offer to compress what you don't use, asking first. |
+| 🤖 **Optional AI** | Local Ollama, the Anthropic API or your own program, to classify and reorganize by topic. Everything works the same without AI. |
 
-## Hecho para no perder nada
+## Built not to lose anything
 
-- **Modo prueba prendido por defecto**: ves lo que pasaría antes de que pase.
-- **Pregunta antes de borrar**, siempre, y el botón por defecto es el que no cambia nada.
-- **Verifica cada comprimido** antes de ofrecerte borrar la carpeta original.
-- **Avisa si tenés trabajo de git sin subir** (cambios sin commitear, commits sin pushear).
-- **Anota las versiones** de tus paquetes cuando un proyecto no tiene archivo de versiones.
-- **No toca carpetas del sistema** ni configuraciones con credenciales (como `~/.gradle`), ni
-  nada que esté adentro de ellas (`~/.ssh`, `~/.gnupg`), y pide una confirmación extra en las
-  carpetas delicadas.
-- **Deja un historial** de lo que borró o movió (fecha, ruta, tamaño y destino):
-  `zipeadito historial`.
-- **Dice la verdad sobre el espacio**: lo que va a la papelera es «Movido a la papelera», no «Liberado».
-- **Papelera primero**: lo que mandás a la papelera se recupera desde tu explorador de archivos
-  (en Mac, con «Devolver»).
-- **Pausar no es cancelar**: frená un trabajo largo cuando quieras y seguí donde quedó.
+- **Dry-run mode is on by default**: you see what would happen before it happens.
+- **Asks before deleting**, always, and the default button is the one that changes nothing.
+- **Verifies every archive** before offering to delete the original folder.
+- **Warns about unpushed git work** (uncommitted changes, unpushed commits).
+- **Saves your package versions** when a project has no lockfile.
+- **Stays out of system folders** and settings that hold credentials (such as `~/.gradle`), and
+  of anything inside them (`~/.ssh`, `~/.gnupg`), and asks for an extra confirmation on delicate
+  folders.
+- **Keeps a history** of what it deleted or moved (date, path, size and destination):
+  `zipeadito history`.
+- **Honest about space**: what goes to the trash is reported as "moved to the trash", not "freed".
+- **Trash first**: whatever goes to the trash can be restored from your file manager
+  (on a Mac, with "Put Back").
+- **Pause is not cancel**: stop a long job whenever you want and resume where it left off.
 
-## Instalación
+## Installation
 
-### La app, sin instalar Python
+### The app, no Python required
 
-Bajá el archivo de tu sistema desde la página de
-[releases](https://github.com/Facundo-Gauna/Zipeadito/releases), descomprimilo y abrilo:
+Download the file for your system from the
+[releases](https://github.com/Facundo-Gauna/Zipeadito/releases) page, unzip it and open it:
 
-| Sistema | Archivo |
+| System | File |
 |---|---|
-| Windows 10 / 11 | `Zipeadito-windows.zip` → `Zipeadito.exe` (y `zipeadito-cli.exe` para la terminal) |
-| Mac con Apple Silicon (M1, M2…) | `Zipeadito-mac-apple-silicon.zip` → `Zipeadito.app` |
-| Mac con Intel | `Zipeadito-mac-intel.zip` → `Zipeadito.app` |
+| Windows 10 / 11 | `Zipeadito-windows.zip` → `Zipeadito.exe` (plus `zipeadito-cli.exe` for the terminal) |
+| Mac with Apple Silicon (M1, M2…) | `Zipeadito-mac-apple-silicon.zip` → `Zipeadito.app` |
+| Mac with Intel | `Zipeadito-mac-intel.zip` → `Zipeadito.app` |
 | Linux | `Zipeadito-linux.tar.gz` → `zipeadito` |
 
-La app todavía no está firmada, así que la primera vez el sistema avisa:
+The app isn't signed yet, so the first time your system warns you:
 
-- **Windows**: en «Windows protegió tu PC», tocá **Más información → Ejecutar de todas formas**.
-- **macOS**: si dice que no puede verificar al desarrollador, andá a **Ajustes del Sistema →
-  Privacidad y seguridad** y tocá **Abrir igualmente**.
+- **Windows**: on "Windows protected your PC", click **More info → Run anyway**.
+- **macOS**: if it says it can't verify the developer, go to **System Settings → Privacy &
+  Security** and click **Open Anyway**.
 
-La app trae todo lo de Python adentro (la ventana, la IA, Pillow y el llavero). Los programas
-externos como 7-Zip, rclone o ffmpeg se instalan desde **Programas**, igual que en la versión
-con Python.
+The app bundles everything Python-related (the window, AI, Pillow and the keyring). External
+programs such as 7-Zip, rclone or ffmpeg can be installed from the **Programs** page, just like
+in the Python version.
 
-La app también funciona en la terminal: en Windows con `zipeadito-cli.exe` y en Mac y Linux con
-el mismo programa y un comando (detalles en la [guía](docs/GUIA.md)).
+The app works from the terminal too: on Windows with `zipeadito-cli.exe`, and on Mac and Linux
+with the same program plus a command (details in the [guide](docs/GUIA.md)).
 
-### Con Python
+### With Python
 
-Necesitás **Python 3.12 o más nuevo** (con 3.14 se puede comprimir en `.tar.zst` sin instalar nada extra).
+You need **Python 3.12 or newer** (with 3.14 it can create `.tar.zst` archives with nothing extra installed).
 
 ```bash
 git clone https://github.com/Facundo-Gauna/Zipeadito.git
@@ -98,64 +98,74 @@ cd Zipeadito
 python instalar.py
 ```
 
-- **Windows**: doble clic en **«Instalar en Windows.bat»**.
-- **macOS**: doble clic en **«Instalar en Mac.command»**.
-- **Arch Linux**: antes, `sudo pacman -S --needed python tk`.
+- **Windows**: double-click **"Instalar en Windows.bat"**.
+- **macOS**: double-click **"Instalar en Mac.command"**.
+- **Arch Linux**: first run `sudo pacman -S --needed python tk`.
 
-El instalador te pregunta qué partes querés, muestra cada comando antes de correrlo y al final
-te ofrece instalar lo que falte (7-Zip, rclone, zstd…) con el gestor de tu sistema: pacman,
-apt, winget o Homebrew.
+The installer asks which parts you want, shows each command before running it and, at the end,
+offers to install whatever is missing (7-Zip, rclone, zstd…) with your system's package manager:
+pacman, apt, winget or Homebrew.
 
-## Usalo
-
-```bash
-zipeadito-gui                          # abre la ventana
-```
-
-O desde la terminal:
+If the window (GUI) install failed, run `python instalar.py` again and it fixes it. Or by hand:
 
 ```bash
-zipeadito todo ~/Proyectos --simular   # el asistente completo, solo para ver
-zipeadito limpiar ~/Proyectos          # borrar dependencias de lo que no usás
-zipeadito comprimir ~/Proyectos --borrar-original --subir
-zipeadito restaurar TP1                # volver a tenerlo donde estaba
+pipx inject --force --include-apps --pip-args=--no-deps zipeadito <repo>/paquetes/zipeadito-gui
 ```
 
-La ventana y la terminal hacen lo mismo y preguntan lo mismo. Hablan español o inglés según el
-idioma de tu sistema; se cambia en **Ajustes** o con `zipeadito --idioma es`.
+## Use it
 
-## Capturas
+```bash
+zipeadito-gui                          # opens the window
+```
+
+Or from the terminal:
+
+```bash
+zipeadito wizard ~/Projects --dry-run  # the full assistant, preview only
+zipeadito clean ~/Projects             # delete dependencies of projects you don't use
+zipeadito compress ~/Projects --delete-original --upload
+zipeadito restore TP1                  # bring it back where it was
+```
+
+The window and the terminal do the same things and ask the same questions. English is the
+default language, for the commands and options too (`scan`, `clean`, `compress`, `upload`,
+`restore`, `organize`, `undo`, `watch`, `explore`, `packages`, `history`, `--dry-run`…); Spanish
+can be chosen in **Settings** or with `zipeadito --language es`. The old Spanish command names
+(`escanear`, `limpiar`, `--simular`…) still work as aliases. `zipeadito --help` lists everything.
+
+## Screenshots
 
 | | |
 |---|---|
-| ![Analizar: cuánto podés liberar](docs/capturas/1-analizar.png) | ![Liberar: dependencias de proyectos sin usar](docs/capturas/2-liberar.png) |
-| ![Comprimir: cada proyecto en su archivo](docs/capturas/3-comprimir.png) | ![Siempre pregunta antes de borrar](docs/capturas/6-pregunta-antes-de-borrar.png) |
+| ![Analyze: how much you can free](docs/capturas/1-analizar.png) | ![Free up: dependencies of unused projects](docs/capturas/2-liberar.png) |
+| ![Compress: one archive per project](docs/capturas/3-comprimir.png) | ![It always asks before deleting](docs/capturas/6-pregunta-antes-de-borrar.png) |
 
-El diseño es un tema propio inspirado en el Mac OS clásico «Platinum», hecho sobre Tkinter
-para que se vea igual en Linux, Windows y macOS.
+The look is a custom theme inspired by the classic Mac OS "Platinum", built on Tkinter so it
+looks the same on Linux, Windows and macOS.
 
-## Más información
+## More information
 
-La [guía completa](docs/GUIA.md) explica cada comando, cómo decide si un proyecto está
-inactivo, cómo elige el formato, qué garantiza antes de borrar, Drive, la IA y la configuración.
+The [full guide](docs/GUIA.md) (in Spanish, with English command names) explains every command, how it decides a project is
+inactive, how it picks the format, what it guarantees before deleting, Drive, AI and the
+settings file.
 
-> Antes se llamaba «compresor». Si ya lo usabas, la primera vez que abras Zipeadito copia tus
-> ajustes y la lista de lo que comprimiste, y sigue leyendo la clave de IA que habías guardado.
+> It used to be called "compresor". If you already used it, the first time you open Zipeadito it
+> copies your settings and the list of what you compressed, and keeps reading the AI key you saved.
 
-## Estado
+## Status
 
-Versión 0.7.0. Las pruebas automáticas pasan en Linux con Python 3.12, 3.13 y 3.14, incluida la
-interfaz gráfica, y la app sin Python para Linux se armó y se probó. El repo trae listas las
-pruebas automáticas para Windows y macOS y el armado de sus apps con GitHub Actions
-([cómo activarlo](ci/LEEME.md)); hasta que corran ahí, las partes propias de esos sistemas
-(papelera, notificaciones, llavero, pausar) se probaron simulando el sistema, no en una compu
-real. Si algo falla, Zipeadito muestra el error sin borrar nada, y los reportes son bienvenidos
-en [Issues](https://github.com/Facundo-Gauna/Zipeadito/issues).
+Version 0.7.0. The automated tests pass on Linux with Python 3.12, 3.13 and 3.14, including the
+graphical interface, and the Linux app without Python was built and tested. The repository ships
+ready-to-use GitHub Actions workflows that run the tests on Windows and macOS and build their
+apps ([how to turn them on](ci/LEEME.md)). Until they run there, the system-specific parts on
+those platforms (trash, notifications, keyring, pause) were tested by simulating the system,
+not on a real machine. If something fails, Zipeadito shows the error without deleting anything,
+and reports are welcome in [Issues](https://github.com/Facundo-Gauna/Zipeadito/issues).
 
 ```bash
-python -m unittest discover -s tests -v   # correr las pruebas
+python -m unittest discover -s tests -v   # run the tests
 ```
 
-## Licencia
+## License
 
-[MIT](LICENSE). Podés usarlo, cambiarlo y compartirlo libremente.
+[MIT](LICENSE). You're free to use, change and share it.

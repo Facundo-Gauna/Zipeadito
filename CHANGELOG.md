@@ -7,6 +7,16 @@ Todos los cambios de Zipeadito, del más nuevo al más viejo. El formato sigue
 
 ## [Sin publicar]
 
+### Cambios que rompen compatibilidad
+- **Primero el inglés**: el idioma por defecto es el inglés (ya no se usa el idioma del sistema),
+  y `--help` y la salida por defecto salen en inglés. Los comandos y las opciones tienen nombre
+  en inglés (`scan`, `clean`, `big`, `media`, `compress`, `upload`, `restore`, `archived`,
+  `organize`, `undo`, `duplicates`, `watch`, `ai`, `wizard`, `deps`, `history`, `packages`,
+  `explore`; `--dry-run`, `--unused-for`, `--language`…). Los nombres en español siguen andando
+  como alias ocultos, así que el aviso de disco instalado y los scripts no se rompen. El español
+  se elige en Ajustes, con `--language es` o con `ZIPEADITO_IDIOMA=es`.
+- `README.md` pasa a ser el inglés y el español queda en `README.es.md`.
+
 ### Agregado
 - **Limpieza del sistema** (Arch Linux): paquetes huérfanos (se vuelven a comprobar antes de
   borrar), coredumps y cachés nuevas: shaders, navegadores, JetBrains, wine, modelos de Hugging Face
@@ -30,6 +40,10 @@ Todos los cambios de Zipeadito, del más nuevo al más viejo. El formato sigue
 - El registro guarda también el tamaño y el destino de cada ruta.
 
 ### Corregido
+- La instalación de la ventana y de la IA con pipx (que ahora usa uv) fallaba con «zipeadito was
+  not found in the package registry»: se agregan con `--no-deps`, se reinstala con
+  `uninstall` + `install` en vez de `--force` (así se respeta `--python`) y
+  `zipeadito deps --install` también los agrega. Volver a correr `python instalar.py` lo arregla.
 - Los enlaces duros ya no se cuentan como duplicados: se cuentan una sola vez.
 - `~/Android` (el SDK) ya no aparece entre los archivos grandes.
 - El tamaño de la caché de pacman se contaba doble y se medía como toda la carpeta; ahora sale de
