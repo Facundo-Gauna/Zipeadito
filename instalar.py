@@ -93,21 +93,23 @@ def instalado_en_pipx(pipx: list[str]) -> bool:
 
 def comandos_pipx(pipx: list[str], python: str, nucleo: str, gui: list[str], ia: list[str],
                   ya_instalado: bool) -> list[list[str]]:
-    """Los comandos de pipx, en orden. No usan --force: pipx ignora --python con --force, así que
-    si ya estaba instalado se desinstala primero. La ventana y la IA se agregan con
-    --pip-args=--no-deps: piden `zipeadito`, que está en el entorno pero no en PyPI, y el
-    resolvedor de pipx (uv) no lo encuentra y falla."""
-    cmds = []
-    if ya_instalado:
-        cmds.append(pipx + ["uninstall", "zipeadito"])
+    """Los comandos de pipx, en orden. Si ya estaba instalado se reemplaza con --force, sin
+    desinstalar antes: si algo falla, la instalación anterior sigue andando. pipx ignora --python
+    con --force (se queda con el Python del entorno existente), así que ahí no se pasa.
+    La ventana y la IA se agregan con --pip-args=--no-deps: piden `zipeadito`, que está en el
+    entorno pero no en PyPI, y el resolvedor de pipx (uv) no lo encuentra y falla."""
     # --system-site-packages: así ve Tkinter y lo que instale el sistema (python-pillow, etc.)
-    # --python: el mismo Python con el que abriste el instalador (el que tiene Tkinter)
-    cmds.append(pipx + ["install", "--python", python, "--system-site-packages", nucleo])
+    if ya_instalado:
+        cmds = [pipx + ["install", "--force", "--system-site-packages", nucleo]]
+    else:
+        # --python: el mismo Python con el que abriste el instalador (el que tiene Tkinter)
+        cmds = [pipx + ["install", "--python", python, "--system-site-packages", nucleo]]
+    forzar = ["--force"] if ya_instalado else []
     # --include-apps solo para la ventana: pipx falla si el paquete no trae comandos (la IA).
     if gui:
-        cmds.append(pipx + ["inject", "--include-apps", "--pip-args=--no-deps", "zipeadito", *gui])
+        cmds.append(pipx + ["inject", *forzar, "--include-apps", "--pip-args=--no-deps", "zipeadito", *gui])
     if ia:
-        cmds.append(pipx + ["inject", "--pip-args=--no-deps", "zipeadito", *ia])
+        cmds.append(pipx + ["inject", *forzar, "--pip-args=--no-deps", "zipeadito", *ia])
     return cmds
 
 

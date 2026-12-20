@@ -1052,7 +1052,6 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _main(argv: list[str], cfg: dict | None) -> int:
-    argv = traducir_argv(argv)
     parser = construir_parser()
     idiomas.traducir_ayuda(parser)
     args = parser.parse_args(argv)

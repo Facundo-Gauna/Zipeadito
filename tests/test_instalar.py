@@ -30,12 +30,15 @@ class ComandosPipx(unittest.TestCase):
     def test_nunca_usa_force_con_python(self):
         for ya in (False, True):
             for cmd in instalar.comandos_pipx(PIPX, "/usr/bin/python", NUCLEO, [GUI], [IA], ya):
-                self.assertNotIn("--force", cmd)
+                self.assertFalse("--force" in cmd and "--python" in cmd, cmd)
 
-    def test_si_ya_estaba_instalado_lo_desinstala_primero(self):
+    def test_si_ya_estaba_instalado_lo_reemplaza_sin_desinstalar(self):
+        # Si la instalación nueva falla, la anterior sigue andando: nunca se desinstala primero.
         cmds = instalar.comandos_pipx(PIPX, "/usr/bin/python", NUCLEO, [GUI], [], True)
-        self.assertEqual(cmds[0], PIPX + ["uninstall", "zipeadito"])
-        self.assertEqual(cmds[1][1], "install")
+        self.assertNotIn(PIPX + ["uninstall", "zipeadito"], cmds)
+        self.assertEqual(cmds[0], PIPX + ["install", "--force", "--system-site-packages", NUCLEO])
+        self.assertEqual(cmds[1][len(PIPX)], "inject")
+        self.assertIn("--force", cmds[1])
 
     def test_detecta_si_ya_esta_instalado(self):
         for salida, esperado in (("zipeadito 0.7.0\notro 1.0\n", True), ("zipeadito-x 1\n", False), ("", False)):
